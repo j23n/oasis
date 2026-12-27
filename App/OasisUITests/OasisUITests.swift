@@ -123,6 +123,8 @@ final class OasisUITests: XCTestCase {
 
     /// Checks labels, sizes of buttons and contrast on each main screen.
     func testIsAccessible() throws {
+        // One run lists everything that it finds.
+        continueAfterFailure = true
         for screen in ["midday", "night", "edit", "breathe", "silence", "learn", "practices", "bible", "journal", "settings"] {
             demo(screen)
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 5))
