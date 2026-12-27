@@ -43,7 +43,7 @@ enum Demo {
         for (title, text, back) in [
             ("What do you want to carry into tomorrow?", "Less than I packed. The people, mostly.", 2),
             ("For Ruth’s interview", "She got it! Prayed about this for weeks.", 1),
-            ("Everyone at one table", "Loud, late, and I would not change a thing.", 0),
+            ("Everyone at one table", "Loud, late, and I would not change a thing. We ran out of chairs, so the children ate on the stairs and told us stories from up there.", 0),
         ] {
             let date = day.adding(-back - 1, in: calendar).date(in: calendar)
             library.save(OasisCore.Entry(title: title, text: text, date: date))
@@ -89,7 +89,7 @@ enum Demo {
 
     /// What the search starts with in the pictures.
     static var query: String {
-        UserDefaults.standard.string(forKey: "show") == "search" ? "still waters" : ""
+        UserDefaults.standard.string(forKey: "show") == "search" ? "quiet waters" : ""
     }
 }
 #endif

@@ -59,6 +59,7 @@ final class HealthLog {
         }
         do {
             try await health.save(samples)
+            log.info("Mindful minutes are saved.")
         } catch {
             log.error("Mindful minutes can't be saved.")
             refresh()

@@ -57,7 +57,7 @@ struct DoneView: View {
 
     private var scene: some View {
         GeometryReader { space in
-            let scale = max(0.3, min(space.size.width / 390, (space.size.height - 49) / 330))
+            let scale = max(0.3, min(space.size.width / 390, (space.size.height - 49) / 352))
             Sky(x: space.size.width / 2, height: (hasGrown ? 210 : 90) * scale, radius: 120 * scale) {
                 TreeView(tree: time.tree, visits: visits, scale: scale * treeSize, theme: Theme(time))
                     .scaleEffect(hasGrown ? 1 : 0.86, anchor: .bottom)

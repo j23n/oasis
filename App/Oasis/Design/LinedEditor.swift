@@ -66,7 +66,6 @@ final class LinedTextView: UITextView {
         paragraph.maximumLineHeight = pitch
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font, .paragraphStyle: paragraph, .foregroundColor: UIColor(Color.ink),
-            .baselineOffset: (pitch - font.lineHeight) / 4,
         ]
         attributedText = NSAttributedString(string: text ?? "", attributes: attributes)
         typingAttributes = attributes

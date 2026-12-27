@@ -122,9 +122,7 @@ private struct ChapterView: View {
         let ref = VerseRef(place.book, chapter.number, verse.number), isPicked = picked == ref
         let mark = store.library.highlights[ref]
         return Button { picked = isPicked ? nil : ref } label: {
-            Text(text(of: verse, mark: mark, isPicked: isPicked))
-                .lineSpacing(size * 0.32)
-                .multilineTextAlignment(.leading)
+            VerseText(verse: verse, size: size, mark: mark, isPicked: isPicked)
                 .frame(maxWidth: .infinity, minHeight: Theme.touch, alignment: .leading)
                 .contentShape(.rect)
         }
@@ -133,20 +131,6 @@ private struct ChapterView: View {
         .accessibilityValue(mark.map { "Highlighted, \($0.title)" } ?? "")
         .accessibilityAddTraits(isPicked ? .isSelected : [])
         .accessibilityHint("Highlight, save or learn it")
-    }
-
-    private func text(of verse: Verse, mark: Highlight?, isPicked: Bool) -> AttributedString {
-        var number = AttributedString(verse.continues ? "" : "\(verse.number) ")
-        number.font = .plain(13, .medium)
-        number.baselineOffset = size * 0.28
-        var words = AttributedString(verse.text.replacingOccurrences(of: "\n\t", with: "\n\u{2003}"))
-        words.font = .reading(size)
-        if isPicked { words.underlineStyle = .single }
-        if let mark {
-            number.backgroundColor = mark.color
-            words.backgroundColor = mark.color
-        }
-        return number + words
     }
 
     @ViewBuilder private var around: some View {

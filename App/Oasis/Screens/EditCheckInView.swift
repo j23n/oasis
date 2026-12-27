@@ -41,7 +41,7 @@ struct EditCheckInView: View {
     private var heading: some View {
         ViewThatFits(in: .horizontal) {
             HStack { Title(time.title, size: 56).lineLimit(1); Spacer(minLength: 8); when }
-            VStack(alignment: .leading) { Title(time.title, size: 56); when }
+            VStack(alignment: .leading, spacing: 4) { Title(time.title, size: 56); when.padding(.leading, -13) }
         }
     }
 
@@ -140,6 +140,7 @@ struct EditCheckInView: View {
                 }
             })
             .tint(theme.accent)
+            .padding(.trailing, 2)
             .frame(minHeight: 58)
             if checkIn.reminds, reminders.permission == .denied {
                 Text("Notifications are off for Oasis in iOS’s settings.").font(.plain(15)).padding(.bottom, 12)

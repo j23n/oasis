@@ -138,7 +138,7 @@ private struct Sunset: View {
     let model: RunModel
 
     var body: some View {
-        BigSky(height: 100 - 210 * model.session.clock.progress(at: model.now), water: 30, room: 210)
+        BigSky(height: 100 - 210 * model.session.clock.progress(at: model.now), room: 210)
     }
 }
 

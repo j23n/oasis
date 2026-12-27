@@ -15,7 +15,7 @@ struct PillButton: View {
                 .padding(.horizontal, 28)
                 .padding(.vertical, 12)
                 .frame(maxWidth: fills ? .infinity : nil, minHeight: 56)
-                .background(theme.sun, in: .capsule)
+                .background(theme.sun, in: Capsule(style: .circular))
                 .contentShape(.capsule)
         }
         .buttonStyle(Pressed())
@@ -33,7 +33,7 @@ struct OutlineButton: View {
                 .font(.plain(17, .medium))
                 .padding(.horizontal, 24)
                 .frame(minHeight: 48)
-                .overlay { Capsule().strokeBorder(Color.ink) }
+                .overlay { Capsule(style: .circular).strokeBorder(Color.ink) }
                 .contentShape(.capsule)
         }
         .buttonStyle(Pressed())
@@ -50,7 +50,7 @@ struct LinkButton: View {
         Button(action: action) {
             Text(title)
                 .font(.plain(17, isOn ? .medium : .regular))
-                .padding(.bottom, 4)
+                .padding(.vertical, 4)
                 .overlay(alignment: .bottom) { if isOn { Color.ink.frame(height: 1) } }
                 .frame(minWidth: Theme.touch, minHeight: Theme.touch)
                 .contentShape(.rect)

@@ -78,6 +78,7 @@ struct SettingsView: View {
                         : "Saves the time of your check-ins to Apple Health. Oasis never reads anything there.")
             }
             .tint(theme.accent)
+            .padding(.trailing, 2)
         }
     }
 
@@ -108,7 +109,7 @@ struct SettingsView: View {
                 "Voice",
                 SoundPlayer.hasGoodVoice
                     ? "Oasis reads with \(SoundPlayer.voice?.name ?? "the voice of your iPhone")."
-                    : "For a warmer voice, download one marked Enhanced or Premium in iOS’s settings, under Accessibility, where it lists the voices for spoken content.")
+                    : "iOS’s settings have warmer voices to download, marked Enhanced or Premium, under Accessibility.")
         }
     }
 
