@@ -1,0 +1,269 @@
+import Foundation
+
+public enum Highlight: String, Codable, CaseIterable, Sendable, Identifiable {
+    case joy, peace, growth, love
+    public var id: Self { self }
+    public var title: String { rawValue.capitalized }
+}
+
+public struct Entry: Codable, Equatable, Sendable, Identifiable {
+    public let id: UUID
+    public var title: String
+    public var text: String
+    public let date: Date
+    public var verse: VerseRef?
+
+    public init(id: UUID = UUID(), title: String, text: String, date: Date, verse: VerseRef? = nil) {
+        self.id = id
+        self.title = title
+        self.text = text
+        self.date = date
+        self.verse = verse
+    }
+
+    public var isBlank: Bool { text.allSatisfy(\.isWhitespace) }
+
+    /// The title, or the start of the text when it has none.
+    public var name: String {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard title.isEmpty else { return title }
+        let words = text.split(whereSeparator: \.isWhitespace)
+        return words.isEmpty ? "New entry" : words.prefix(6).joined(separator: " ") + (words.count > 6 ? "…" : "")
+    }
+}
+
+public struct PrayerFor: Codable, Equatable, Sendable, Identifiable {
+    public let id: UUID
+    public var name: String
+    public var answered: Bool
+
+    public init(id: UUID = UUID(), name: String, answered: Bool = false) {
+        self.id = id
+        self.name = name
+        self.answered = answered
+    }
+}
+
+/// A finished check-in.
+public struct Visit: Codable, Hashable, Sendable {
+    public let day: Day
+    public let time: TimeOfDay
+
+    public init(day: Day, time: TimeOfDay) {
+        self.day = day
+        self.time = time
+    }
+}
+
+public enum Ambience: String, Codable, CaseIterable, Sendable, Identifiable {
+    case silent, stream, rain
+    public var id: Self { self }
+    public var title: String { rawValue.capitalized }
+}
+
+/// Everything the app keeps for a person. docs/storage.md describes the file.
+public struct Library: Codable, Equatable, Sendable {
+    public static let version = 1
+
+    public private(set) var checkIns: [CheckIn]
+    public private(set) var visits: Set<Visit> = []
+    public private(set) var entries: [Entry] = []
+    public private(set) var prayers: [PrayerFor] = []
+    public private(set) var highlights: [VerseRef: Highlight] = [:]
+    public private(set) var saved: Set<VerseRef> = []
+    public private(set) var learning: [LearningVerse] = []
+    public var place = VerseRef("PSA", 23, 1)
+    /// How many steps larger the Bible's text is, from 0 to 2.
+    public var bibleTextSize = 0
+    public var ambience = Ambience.stream
+    public var prompt = 0
+
+    public init() { checkIns = TimeOfDay.allCases.map(CheckIn.starting) }
+
+    // MARK: Check-ins
+
+    public func checkIn(_ time: TimeOfDay) -> CheckIn {
+        checkIns.first { $0.time == time } ?? .starting(time)
+    }
+
+    public mutating func update(_ checkIn: CheckIn) {
+        if let index = checkIns.firstIndex(where: { $0.time == checkIn.time }) { checkIns[index] = checkIn }
+    }
+
+    public func visits(to time: TimeOfDay) -> Int { visits.count { $0.time == time } }
+    public func isDone(_ time: TimeOfDay, on day: Day) -> Bool { visits.contains(Visit(day: day, time: time)) }
+
+    /// Finishes a check-in, and says if its tree grew. It grows once a day.
+    @discardableResult
+    public mutating func finish(_ time: TimeOfDay, on day: Day) -> Bool {
+        visits.insert(Visit(day: day, time: time)).inserted
+    }
+
+    /// The first check-in that isn't done today, in the order of their times.
+    public func next(on day: Day) -> CheckIn? {
+        checkIns.sorted { $0.minute < $1.minute }.first { !isDone($0.time, on: day) }
+    }
+
+    /// The check-in to open the app with: the latest one whose time has come, or the next one when
+    /// that is done.
+    public func current(at minute: Int, on day: Day) -> TimeOfDay {
+        let ordered = checkIns.sorted { $0.minute < $1.minute }
+        if let started = ordered.last(where: { $0.minute <= minute + 60 }), !isDone(started.time, on: day) {
+            return started.time
+        }
+        let later = ordered.first { $0.minute > minute && !isDone($0.time, on: day) }
+        return (later ?? ordered.last ?? .starting(.night)).time
+    }
+
+    // MARK: Journal
+
+    /// Adds or changes an entry. A blank new one is dropped.
+    public mutating func save(_ entry: Entry) {
+        if let index = entries.firstIndex(where: { $0.id == entry.id }) {
+            entries[index] = entry
+        } else if !entry.isBlank {
+            entries.append(entry)
+            entries.sort { $0.date > $1.date }
+        }
+    }
+
+    public mutating func delete(_ entry: Entry) { entries.removeAll { $0.id == entry.id } }
+
+    public mutating func pray(for name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        if let index = prayers.firstIndex(where: { $0.name.lowercased() == name.lowercased() }) {
+            prayers[index].answered = false
+        } else {
+            prayers.append(PrayerFor(name: name))
+        }
+    }
+
+    public mutating func toggleAnswered(_ prayer: PrayerFor) {
+        if let index = prayers.firstIndex(where: { $0.id == prayer.id }) { prayers[index].answered.toggle() }
+    }
+
+    public mutating func delete(_ prayer: PrayerFor) { prayers.removeAll { $0.id == prayer.id } }
+
+    // MARK: Bible
+
+    /// Marks a verse, or takes the mark off when it has the same one.
+    public mutating func mark(_ verse: VerseRef, _ highlight: Highlight) {
+        highlights[verse] = highlights[verse] == highlight ? nil : highlight
+    }
+
+    public mutating func toggleSaved(_ verse: VerseRef) {
+        if saved.remove(verse) == nil { saved.insert(verse) }
+    }
+
+    public mutating func learn(_ verse: VerseRef, today: Day) {
+        if !learning.contains(where: { $0.ref == verse }) { learning.append(LearningVerse(ref: verse, today: today)) }
+    }
+
+    public mutating func stopLearning(_ verse: VerseRef) { learning.removeAll { $0.ref == verse } }
+
+    public mutating func practiced(_ verse: VerseRef, remembered: Bool, on day: Day, in calendar: Calendar) {
+        learn(verse, today: day)
+        guard let index = learning.firstIndex(where: { $0.ref == verse }) else { return }
+        learning[index].practiced(remembered: remembered, on: day, in: calendar)
+    }
+
+    /// The verse to practice: the one that has waited longest, if any is due.
+    public func dueVerse(on day: Day) -> VerseRef? {
+        learning.filter { $0.due <= day }.min { ($0.due, $0.ref) < ($1.due, $1.ref) }?.ref
+    }
+
+    // MARK: Storage
+
+    private enum CodingKeys: String, CodingKey {
+        case version, checkIns, visits, entries, prayers, highlights, saved, learning, place, bibleTextSize, ambience, prompt
+    }
+
+    public struct TooNew: Error, Equatable { public let version: Int }
+
+    public init(from decoder: any Decoder) throws {
+        self.init()
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try values.decode(Int.self, forKey: .version)
+        guard version <= Self.version else { throw TooNew(version: version) }
+        for checkIn in try values.decodeIfPresent([CheckIn].self, forKey: .checkIns) ?? [] { update(checkIn) }
+        visits = Set(try values.decodeIfPresent([Visit].self, forKey: .visits) ?? [])
+        entries = try values.decodeIfPresent([Entry].self, forKey: .entries) ?? []
+        prayers = try values.decodeIfPresent([PrayerFor].self, forKey: .prayers) ?? []
+        let marks = try values.decodeIfPresent([String: String].self, forKey: .highlights) ?? [:]
+        for (verse, mark) in marks {
+            if let verse = VerseRef(verse), let mark = Highlight(rawValue: mark) { highlights[verse] = mark }
+        }
+        saved = Set(try values.decodeIfPresent([VerseRef].self, forKey: .saved) ?? [])
+        learning = try values.decodeIfPresent([LearningVerse].self, forKey: .learning) ?? []
+        place = try values.decodeIfPresent(VerseRef.self, forKey: .place) ?? place
+        bibleTextSize = try values.decodeIfPresent(Int.self, forKey: .bibleTextSize) ?? 0
+        ambience = try values.decodeIfPresent(String.self, forKey: .ambience).flatMap(Ambience.init) ?? .stream
+        prompt = try values.decodeIfPresent(Int.self, forKey: .prompt) ?? 0
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(Self.version, forKey: .version)
+        try values.encode(checkIns, forKey: .checkIns)
+        try values.encode(visits.sorted { ($0.day, $0.time.index) < ($1.day, $1.time.index) }, forKey: .visits)
+        try values.encode(entries, forKey: .entries)
+        try values.encode(prayers, forKey: .prayers)
+        try values.encode(
+            Dictionary(uniqueKeysWithValues: highlights.map { ($0.key.description, $0.value.rawValue) }), forKey: .highlights)
+        try values.encode(saved.sorted(), forKey: .saved)
+        try values.encode(learning, forKey: .learning)
+        try values.encode(place, forKey: .place)
+        try values.encode(bibleTextSize, forKey: .bibleTextSize)
+        try values.encode(ambience, forKey: .ambience)
+        try values.encode(prompt, forKey: .prompt)
+    }
+
+    public static func decode(_ data: Data) throws -> Library {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(Library.self, from: data)
+    }
+
+    public func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        return try encoder.encode(self)
+    }
+
+    /// The journal and the prayers as a text that any app can read.
+    public func markdown(date: (Date) -> String) -> String {
+        var parts = ["# Oasis journal"]
+        for entry in entries {
+            var part = "## \(entry.name)\n\n\(date(entry.date))\n\n\(entry.text)"
+            if let verse = entry.verse, let text = Bible.text(Passage(verse)) { part += "\n\n> \(text)\n> \(Bible.name(verse))" }
+            parts.append(part)
+        }
+        if !prayers.isEmpty {
+            parts.append("## Praying for\n\n" + prayers.map { "- \($0.name)\($0.answered ? " (answered)" : "")" }.joined(separator: "\n"))
+        }
+        if !saved.isEmpty {
+            parts.append("## Saved verses\n\n" + saved.sorted().map { "- \(Bible.name($0))" }.joined(separator: "\n"))
+        }
+        return parts.joined(separator: "\n\n") + "\n"
+    }
+}
+
+/// A notification that comes every day at the same time.
+public struct Reminder: Equatable, Sendable, Identifiable {
+    public let id: String
+    public let hour: Int
+    public let minute: Int
+    public let title: String
+    public let body: String
+
+    public static func all(for checkIns: [CheckIn]) -> [Reminder] {
+        checkIns.filter(\.reminds).map { checkIn in
+            Reminder(
+                id: "check-in.\(checkIn.time.rawValue)", hour: checkIn.minute / 60, minute: checkIn.minute % 60,
+                title: checkIn.time.title,
+                body: "\(checkIn.summary). \(checkIn.total) \(checkIn.total == 1 ? "minute" : "minutes"), whenever you're ready.")
+        }
+    }
+}
