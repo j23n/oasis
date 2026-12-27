@@ -1,0 +1,6 @@
+// Settings of the whole project. The rest is in project.yml.
+
+PRODUCT_BUNDLE_IDENTIFIER = com.j23n.oasis
+
+// The team from `make signing TEAM=…`, as in the other j23n apps. Git ignores it.
+#include? "../../Signing.xcconfig"

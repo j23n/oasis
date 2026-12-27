@@ -1,0 +1,246 @@
+import Foundation
+import OasisCore
+import Observation
+import UIKit
+
+/// A check-in, or one practice, from the first step to the last. It keeps the time, the sounds and
+/// what is written, and hands everything over at the end.
+@Observable
+final class RunModel: Identifiable {
+    let id = UUID()
+    private(set) var session: Session
+    private(set) var speaks: Bool
+    /// The time of day that gives the color, and the verse.
+    let look: TimeOfDay
+    let reading: Content.Reading
+    let guide: Content.Guide
+    let prompt: String
+    let learning: VerseRef
+    var words: HiddenWords
+
+    var thanks = ""
+    var pages = ""
+    var person = ""
+
+    /// Moves forward a few times a second while a clock runs.
+    private(set) var now: Date
+    @ObservationIgnored private var quiet = QuietTime()
+    @ObservationIgnored private var spokenLine: Int?
+    @ObservationIgnored private var hasRung = false
+    @ObservationIgnored private let thanksEntry = UUID()
+    @ObservationIgnored private let pagesEntry = UUID()
+
+    @ObservationIgnored let store: OasisStore
+    @ObservationIgnored private let sound: SoundPlayer
+    @ObservationIgnored private let reminders: Reminders
+
+    init(
+        session: Session, speaks: Bool, look: TimeOfDay, learning: VerseRef? = nil,
+        store: OasisStore, sound: SoundPlayer, reminders: Reminders
+    ) {
+        self.session = session
+        self.speaks = speaks
+        self.look = look
+        self.store = store
+        self.sound = sound
+        self.reminders = reminders
+        now = store.now
+        reading = Content.reading(for: look, on: store.today, in: store.calendar)
+        guide = Content.guide(for: look)
+        prompt = Content.prompt(store.library.prompt)
+        let verse = learning ?? store.library.dueVerse(on: store.today) ?? reading.passage.first
+        self.learning = verse
+        words = HiddenWords(Bible.text(Passage(verse)) ?? "")
+    }
+
+    var step: Practice { session.step }
+    var title: String { session.time?.title ?? step.title }
+    var ambience: Ambience { store.library.ambience }
+    var isStarted: Bool { session.clock.isRunning || session.clock.elapsed(at: now) > 0 }
+    var isOver: Bool { session.clock.isOver(at: now) }
+    var guideLine: Int { guide.line(at: session.clock.progress(at: now)) }
+
+    // MARK: Moving on
+
+    func begin() {
+        now = store.now
+        enterStep()
+    }
+
+    private func enterStep() {
+        spokenLine = nil
+        hasRung = false
+        if session.clock.isRunning { quiet.start(at: now) }
+        if speaks { speakStep() }
+        keepAwake()
+    }
+
+    /// Goes to the next step. After the last one it is false.
+    func advance() -> Bool {
+        now = store.now
+        quiet.stop(at: now)
+        sound.stop()
+        finishStep()
+        guard !session.isLast else { return false }
+        session.advance(at: now)
+        enterStep()
+        return true
+    }
+
+    private func finishStep() {
+        switch step {
+        case .journaling where !pages.allSatisfy(\.isWhitespace):
+            store.change { $0.prompt += 1 }
+        case .prayer:
+            store.change { $0.pray(for: person) }
+        case .learn:
+            let remembered = words.level == HiddenWords.all, today = store.today, calendar = store.calendar
+            store.change { $0.practiced(learning, remembered: remembered, on: today, in: calendar) }
+        default: break
+        }
+    }
+
+    /// Ends the check-in, early or not, and says when it was, for Apple Health.
+    func end() -> [DateInterval] {
+        now = store.now
+        quiet.stop(at: now)
+        sound.stop()
+        reminders.cancelBell()
+        UIApplication.shared.isIdleTimerDisabled = false
+        store.saveNow()
+        defer { quiet = QuietTime() }
+        return quiet.toSave
+    }
+
+    // MARK: Writing
+
+    /// Every letter is kept, so that nothing is lost when a call comes in.
+    func keepWords() {
+        store.change { library in
+            library.keep(id: thanksEntry, title: "Thankful for", text: thanks, date: now)
+            library.keep(id: pagesEntry, title: prompt, text: pages, date: now)
+        }
+    }
+
+    // MARK: The clock
+
+    func toggleClock() {
+        now = store.now
+        if session.clock.isRunning {
+            session.clock.pause(at: now)
+            quiet.stop(at: now)
+            sound.stop()
+        } else {
+            session.clock.start(at: now)
+            quiet.start(at: now)
+            sound.play(ambience)
+            speakLine()
+        }
+        keepAwake()
+    }
+
+    func change(longer: Bool) { session.change(longer: longer, at: store.now) }
+
+    func choose(_ ambience: Ambience) {
+        store.change { $0.ambience = ambience }
+        if step.hasClock, session.clock.isRunning, !isOver {
+            if ambience == .silent { sound.fadeOut() } else { sound.play(ambience) }
+        }
+    }
+
+    /// Runs as long as the screen is there. With a sound, also while the phone is locked.
+    func tick() async {
+        while !Task.isCancelled {
+            now = store.now
+            if step.hasClock, session.clock.isRunning {
+                speakLine()
+                if isOver { ringOnce() }
+            }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
+    private func ringOnce() {
+        guard !hasRung else { return }
+        hasRung = true
+        quiet.stop(at: now)
+        sound.fadeOut()
+        sound.ring()
+        reminders.cancelBell()
+        keepAwake()
+    }
+
+    /// The screen stays on for breath and silence, until their time is over.
+    private func keepAwake() {
+        let watches = step == .breathe || step.hasClock
+        UIApplication.shared.isIdleTimerDisabled = watches && session.clock.isRunning && !isOver
+    }
+
+    // MARK: The app comes and goes
+
+    func leaveForeground() {
+        now = store.now
+        store.saveNow()
+        guard step.hasClock, session.clock.isRunning, !isOver else { return quiet.stop(at: now) }
+        // The clock goes on. Without a sound the app sleeps, so iOS rings instead.
+        if !sound.isPlaying, let end = session.clock.end(at: now) { reminders.ringBell(at: end, now: now) }
+    }
+
+    func enterForeground() {
+        reminders.cancelBell()
+        let last = now
+        now = store.now
+        if step.hasClock, isOver, !hasRung, session.clock.isRunning {
+            // It ended while the app was asleep, and iOS rang.
+            hasRung = true
+            quiet.stop(at: max(last, session.clock.ended(by: now)))
+            sound.fadeOut()
+        } else if session.clock.isRunning, !hasRung {
+            quiet.start(at: now)
+            if step.hasClock { sound.play(ambience) }
+        }
+        keepAwake()
+    }
+
+    // MARK: The voice
+
+    func toggleVoice() {
+        speaks.toggle()
+        spokenLine = nil
+        if speaks { step.hasClock && isStarted ? speakLine() : speakStep() } else { sound.stopTalking() }
+    }
+
+    private func speakStep() {
+        switch step {
+        case .breathe: sound.say("Breathe in as the sun rises, and out as it sinks.")
+        case .scripture:
+            sound.say("\(Bible.text(reading.passage) ?? "") \(Bible.name(reading.passage)). \(reading.question)")
+        case .silence: sound.say("Nothing to say, and nothing to solve. Start when you are ready.")
+        case .gratitude: sound.say("What are you thankful for?")
+        case .journaling: sound.say(prompt)
+        case .prayer: sound.say("Who is on your mind? Say their name, and ask one good thing for them.")
+        case .learn: sound.say("\(words.words.joined(separator: " ")) \(Bible.name(learning)).")
+        case .guided: sound.say("\(guide.title). Start when you are ready.")
+        }
+    }
+
+    private func speakLine() {
+        guard speaks, step == .guided, session.clock.isRunning, !isOver, spokenLine != guideLine else { return }
+        spokenLine = guideLine
+        sound.say(guide.lines[guideLine])
+    }
+}
+
+extension StepClock {
+    /// When the clock ran out, or now if it hasn't.
+    func ended(by now: Date) -> Date { now.addingTimeInterval(-max(0, elapsed(at: now) - length)) }
+}
+
+private extension Library {
+    /// Keeps what was written so far in one entry, and drops the entry when it is blank again.
+    mutating func keep(id: UUID, title: String, text: String, date: Date) {
+        var entry = entries.first { $0.id == id } ?? OasisCore.Entry(id: id, title: title, text: text, date: date)
+        entry.text = text
+        entry.isBlank ? delete(entry) : save(entry)
+    }
+}
