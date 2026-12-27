@@ -44,12 +44,22 @@ struct DoneView: View {
         return "Next is \(next.time.title.lowercased()), at \(store.label(minute: next.minute)). If you miss it, nothing wilts."
     }
 
+    /// A young tree is drawn larger, and each kind so that it fills the sky.
+    private var treeSize: CGFloat {
+        guard visits >= 6 else { return 1.9 }
+        return switch time {
+        case .morning: 1.5
+        case .midday: 1.04
+        case .evening: 1.8
+        case .night: 1.4
+        }
+    }
+
     private var scene: some View {
         GeometryReader { space in
             let scale = max(0.3, min(space.size.width / 390, (space.size.height - 49) / 330))
-            let size: CGFloat = visits < 6 ? 1.9 : switch time { case .morning: 1.5; case .midday: 1.04; case .evening: 1.8; case .night: 1.4 }
             Sky(x: space.size.width / 2, height: (hasGrown ? 210 : 90) * scale, radius: 120 * scale) {
-                TreeView(tree: time.tree, visits: visits, scale: scale * size, theme: Theme(time))
+                TreeView(tree: time.tree, visits: visits, scale: scale * treeSize, theme: Theme(time))
                     .scaleEffect(hasGrown ? 1 : 0.86, anchor: .bottom)
             }
         }
