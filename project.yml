@@ -63,11 +63,26 @@ targets:
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         TARGETED_DEVICE_FAMILY: "1"
 
+  OasisUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: App/OasisUITests
+    dependencies:
+      - target: Oasis
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.j23n.oasis.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+
 schemes:
   Oasis:
     build:
       targets:
         Oasis: all
+    test:
+      config: Debug
+      targets: [OasisUITests]
     run:
       config: Debug
       commandLineArguments:

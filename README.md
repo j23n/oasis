@@ -41,6 +41,7 @@ Then choose your iPhone in Xcode and press Run. The option `-demo YES` in the sc
 ```sh
 make test          # the core's tests, on a Mac or Linux
 make build         # the app, unsigned
+make test-app      # taps through the app in the simulator
 make screenshots   # a picture of every screen, with made-up data
 ```
 

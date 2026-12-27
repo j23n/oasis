@@ -36,6 +36,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 ```sh
 make test                              # Mac and Linux
 make build                             # the app, unsigned
+make test-app                          # taps through the app in the simulator
 make screenshots                       # every screen, with made-up data. Look at them after changing a view
 make screenshots SCREENS="night bible" # only these
 TEXT_SIZE=accessibility-large make screenshots

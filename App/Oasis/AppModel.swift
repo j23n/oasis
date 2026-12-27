@@ -60,8 +60,13 @@ final class AppModel {
         if let demo = Demo.start() { return demo }
         #endif
         let settings = UserDefaults.standard
+        var folder = URL.applicationSupportDirectory
+        #if DEBUG
+        // The interface tests keep theirs apart.
+        if let name = settings.string(forKey: "library") { folder.append(path: name) }
+        #endif
         return AppModel(
-            store: OasisStore(file: LibraryFile(folder: .applicationSupportDirectory)), reminders: Reminders(),
+            store: OasisStore(file: LibraryFile(folder: folder)), reminders: Reminders(),
             health: HealthLog(settings: settings), settings: settings, sound: SoundPlayer())
     }
 

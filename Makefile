@@ -9,8 +9,8 @@ PLATFORMS := ios
 SWIFT_PACKAGES := Packages/OasisCore
 # The project lists every file, so it's written again when a folder gains or loses one.
 PROJECT_INPUTS := $(shell find App -type d)
-# The app itself has no tests. Its logic is in the package.
-TEST_APP_PLATFORMS := none
+# These tap through the app in the simulator. Its logic is tested in the package.
+TEST_APP_PLATFORMS := ios
 
 include .apple-ci/apple.mk
 
@@ -20,6 +20,7 @@ help:
 	@echo "make bootstrap   what a Mac needs, and the Xcode project"
 	@echo "make test        the core's tests (Mac and Linux)"
 	@echo "make build       the app, unsigned"
+	@echo "make test-app    taps through the app in the simulator"
 	@echo "make screenshots a picture of every screen, with made-up data"
 	@echo "make ci-linux | ci-macos   what CI runs, by hand only"
 
@@ -29,7 +30,7 @@ test: swift-test
 
 ci-linux: test
 
-ci-macos: test build
+ci-macos: test build test-app
 
 # Into screenshots/. SCREENS="midday bible" takes only these.
 screenshots:
