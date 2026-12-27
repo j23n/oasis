@@ -253,6 +253,8 @@ struct LearnStep: View {
                                 .accessibilityHint("Shows the word")
                             } else {
                                 Text(word).font(.display(size)).frame(minHeight: Theme.touch)
+                                    .accessibilityLabel(phrase(at: index))
+                                    .accessibilityHidden(index > 0 && !words.hides(index - 1))
                             }
                         }
                     }
@@ -273,6 +275,11 @@ struct LearnStep: View {
             .padding(.vertical, 14)
         }
         .padding(.horizontal, Theme.margin)
+    }
+
+    /// The words from here to the next gap. VoiceOver says them together, at the first of them.
+    private func phrase(at index: Int) -> String {
+        words.words.indices.dropFirst(index).prefix { !words.hides($0) }.map { words.words[$0] }.joined(separator: " ")
     }
 
     private var size: CGFloat { words.words.count > 30 ? 26 : words.words.count > 14 ? 32 : 42 }
