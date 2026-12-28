@@ -209,7 +209,7 @@ var today: Day { Day(now, in: calendar) }
         library.update(night)
         let reminders = Reminder.all(for: library.checkIns)
         #expect(reminders.map(\.hour) == [6, 12, 18])
-        #expect(reminders[1].body == "Breathwork, scripture, silence, gratitude. 7 minutes, whenever you're ready.")
+        #expect(reminders[1].title == "Midday Pause" && reminders[1].body == "Come up for air.")
     }
 
     @Test func exportsText() {

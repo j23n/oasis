@@ -28,6 +28,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 - Breathwork, silence, guided meditation and prayer move on by themselves when their time is over. Steps with something to read or write wait, and nobody is cut off while typing.
 - A step vibrates at its start and end, always. Only the breaths have a switch.
 - The words of the Bible always come from the Bible text, never from `Content.swift`. Lines that a guide speaks may quote it.
+- A reminder is only a nudge to begin. It never lists the steps or the minutes.
 - The app asks for notifications and for saving to Apple Health only after a finished pause or in the settings, once. It asks to read the day only in the journal.
 - Apple Health gets only time that was really spent (`QuietTime`) and moods that someone chose. What is read there is shown in the journal and not kept, except for the one fact that someone adds to an entry. It never goes into a log.
 - In the code a pause is a `CheckIn`, and its names are only in `TimeOfDay`. The stored names never change.

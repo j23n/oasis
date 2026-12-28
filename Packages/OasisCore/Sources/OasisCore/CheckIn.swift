@@ -41,12 +41,6 @@ public struct CheckIn: Codable, Equatable, Sendable, Identifiable {
     public var addable: [Practice] { Practice.allCases.filter { !steps.contains($0) } }
     public var canRemove: Bool { steps.count > 1 }
 
-    /// "Breathwork, scripture, journaling"
-    public var summary: String {
-        steps.enumerated().map { $0.offset == 0 ? $0.element.title : $0.element.title.lowercased() }
-            .joined(separator: ", ")
-    }
-
     public func length(of step: Practice) -> Int { minutes[step] ?? step.defaultMinutes }
 
     public func canChange(_ step: Practice, longer: Bool) -> Bool { next(step, longer: longer) != nil }

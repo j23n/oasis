@@ -291,8 +291,17 @@ public struct Reminder: Equatable, Sendable, Identifiable {
         checkIns.filter(\.reminds).map { checkIn in
             Reminder(
                 id: "check-in.\(checkIn.time.rawValue)", hour: checkIn.minute / 60, minute: checkIn.minute % 60,
-                title: checkIn.time.title,
-                body: "\(checkIn.summary). \(checkIn.total) \(checkIn.total == 1 ? "minute" : "minutes"), whenever you're ready.")
+                title: checkIn.time.title, body: nudge(checkIn.time))
+        }
+    }
+
+    /// An invitation to begin. It never says what is in the pause or how long it takes.
+    private static func nudge(_ time: TimeOfDay) -> String {
+        switch time {
+        case .morning: "Good morning. Your oasis is waiting."
+        case .midday: "Come up for air."
+        case .evening: "Come and sit down for a moment."
+        case .night: "Let the day go. Come and rest."
         }
     }
 }
