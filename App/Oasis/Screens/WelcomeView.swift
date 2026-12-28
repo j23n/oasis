@@ -24,13 +24,14 @@ struct WelcomeView: View {
             .padding(.horizontal, 24)
             ScrollView {
                 VStack(spacing: 30) {
-                    picture.frame(minHeight: 290)
-                    VStack(spacing: 12) {
-                        Title(Self.words[page].0, size: 32).foregroundStyle(Color.forest)
-                        Text(Self.words[page].1).font(.plain(17)).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+                    // Large text comes first, so that nobody has to scroll to it.
+                    if typeSize.isAccessibilitySize {
+                        words
+                        picture
+                    } else {
+                        picture.frame(minHeight: 290)
+                        words.frame(minHeight: 160, alignment: .top)
                     }
-                    .multilineTextAlignment(.center)
-                    .frame(minHeight: 160, alignment: .top)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, typeSize.isAccessibilitySize ? 8 : 50)
@@ -58,6 +59,14 @@ struct WelcomeView: View {
             .padding(.horizontal, Theme.margin)
             .padding(.vertical, 10)
         }
+    }
+
+    private var words: some View {
+        VStack(spacing: 12) {
+            Title(Self.words[page].0, size: 32).foregroundStyle(Color.forest)
+            Text(Self.words[page].1).font(.plain(17)).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center)
     }
 
     @ViewBuilder private var picture: some View {

@@ -82,7 +82,11 @@ struct RunView: View {
 
     private var footer: some View {
         VStack(spacing: 14) {
-            if !isWriting, showsProgress { progress }
+            if model.session.steps.count > 1 {
+                if !isWriting { progress }
+            } else if model.step.movesOn, !model.step.hasClock {
+                timeLeft
+            }
             MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
                 if model.waits { return model.toggleClock() }
                 isWriting = false
@@ -94,9 +98,13 @@ struct RunView: View {
         .padding(.bottom, 10)
     }
 
-    /// A single step needs only its time, and silence and guided meditation have a clock of their own.
-    private var showsProgress: Bool {
-        model.session.steps.count > 1 || (model.step.movesOn && !model.step.hasClock)
+    /// All that a single step needs. Silence and guided meditation have a clock of their own.
+    private var timeLeft: some View {
+        Text(model.session.clock.label(at: model.now))
+            .font(.plain(17))
+            .monospacedDigit()
+            .foregroundStyle(isCalm ? Color.cream : .soft)
+            .accessibilityLabel("\(Wording.time(model.session.clock.left(at: model.now))) left")
     }
 
     /// The step of now with its name and time, and a mark for each of the others.

@@ -143,13 +143,20 @@ struct HomeView: View {
     }
 }
 
-/// The steps of a pause next to each other, over the whole width. More than four can be scrolled.
+/// The steps of a pause next to each other, over the whole width. More than four can be scrolled,
+/// and large text names them on lines of their own.
 struct StepIcons: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let steps: [Practice]
 
     var body: some View {
-        if steps.count > 4 || typeSize >= .xxLarge {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                Flow(spacing: 10, lineSpacing: 10) { ForEach(steps) { Tile(icon: $0.icon, color: $0.color, side: 46) } }
+                Text(steps.map(\.title).formatted(.list(type: .and, width: .narrow))).font(.plain(14, .medium))
+            }
+            .accessibilityElement(children: .combine)
+        } else if steps.count > 4 || typeSize >= .xxLarge {
             ScrollView(.horizontal) { HStack(alignment: .top, spacing: 14) { ForEach(steps) { cell($0).frame(minWidth: 84) } } }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
