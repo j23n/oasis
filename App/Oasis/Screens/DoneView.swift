@@ -104,6 +104,8 @@ struct DoneView: View {
                         case .health:
                             await health.set(.minutes, true)
                             app.saveQuiet()
+                        // Only the journal asks for this.
+                        case .day: break
                         }
                     }
                 }
