@@ -43,8 +43,12 @@ struct WelcomeView: View {
                         Capsule().fill(index == page ? Color.sageDeep : .sage.opacity(0.4)).frame(width: index == page ? 24 : 7, height: 7)
                     }
                 }
+                // VoiceOver's frame is as tall as a finger, and the dots keep their place.
+                .frame(height: Theme.touch)
                 .accessibilityElement()
                 .accessibilityLabel("Page \(page + 1) of \(Self.words.count)")
+                .contentShape(.accessibility, .rect)
+                .padding(.vertical, (7 - Theme.touch) / 2)
                 MainButton(title: page == Self.words.count - 1 ? "Step into Oasis" : "Continue") {
                     if page == Self.words.count - 1 { return app.endWelcome() }
                     withAnimation(.easeInOut(duration: 0.3)) { page += 1 }

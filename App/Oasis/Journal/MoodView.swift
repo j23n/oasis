@@ -63,8 +63,10 @@ struct MoodView: View {
                     Capsule().fill(index == step ? Color.sageDeep : .sage.opacity(0.4)).frame(width: index == step ? 24 : 7, height: 7)
                 }
             }
+            .frame(minHeight: Theme.touch)
             .accessibilityElement()
             .accessibilityLabel("Question \(step + 1) of 3")
+            .contentShape(.accessibility, .rect)
             HStack {
                 RoundButton(icon: step == 0 ? "xmark" : "chevron.left", label: step == 0 ? "Close" : "Back") {
                     step == 0 ? dismiss() : go(to: step - 1)
