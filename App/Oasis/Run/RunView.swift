@@ -1,14 +1,16 @@
 import OasisCore
 import SwiftUI
 
-/// The steps of a check-in, one at a time. The horizon stays, and the words above it change.
+/// The steps of a pause, one at a time. Dark green for closed eyes, paper to read and write.
 struct RunView: View {
     @Environment(\.scenePhase) private var phase
     @Bindable var model: RunModel
     /// True when the last step was finished, false when the person left early.
     let done: (Bool) -> Void
 
-    @State private var isWriting = false
+    @FocusState private var isWriting: Bool
+
+    private var isCalm: Bool { model.step.isCalm }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,11 +19,15 @@ struct RunView: View {
                 .id(model.session.index)
                 .transition(.opacity)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if !showsSky { Rule(isHorizon: true) }
             footer
         }
-        .animation(.easeInOut(duration: 0.35), value: model.session.index)
-        .task { await model.tick() }
+        .foregroundStyle(isCalm ? Color.cream : .ink)
+        .background { if isCalm { dusk.transition(.opacity) } }
+        .animation(.easeInOut(duration: 0.5), value: model.session.index)
+        .task {
+            await model.tick()
+            if !Task.isCancelled { done(true) }
+        }
         .onChange(of: phase) { _, phase in
             switch phase {
             case .background: model.leaveForeground()
@@ -31,27 +37,34 @@ struct RunView: View {
         }
         .onChange(of: model.thanks) { model.keepWords() }
         .onChange(of: model.pages) { model.keepWords() }
+        .onChange(of: isWriting) { model.isTyping = isWriting }
     }
 
-    private var showsSky: Bool { model.step == .breathe || model.step.hasClock }
+    private var dusk: some View {
+        LinearGradient(colors: [Color(0x334430), Color(0x4A5D47), Color(0x62745A)], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+    }
 
     private var top: some View {
-        HStack {
-            IconButton(icon: "xmark", label: "Leave") { done(false) }
-            Spacer()
-            HStack(spacing: 10) {
-                Text(model.title).font(.plain(16, .medium))
-                if !model.step.hasClock {
-                    Text(model.session.clock.gentleLabel(at: model.now)).font(.plain(16))
+        ZStack {
+            Text(model.title).font(.plain(17, .semibold)).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                RoundButton(icon: "xmark", label: "Leave this pause", look: isCalm ? .glass : .raised) { done(false) }
+                Spacer()
+                if model.step == .breathe {
+                    toggle("iphone.radiowaves.left.and.right", "Vibrate with each breath", model.breathsVibrate) { model.toggleBreaths() }
                 }
+                toggle(model.speaks ? "speaker.wave.2" : "speaker.slash", "Voice", model.speaks) { model.toggleVoice() }
             }
-            .accessibilityElement(children: .combine)
-            Spacer()
-            IconButton(icon: model.speaks ? "speaker.wave.2" : "speaker.slash", label: "Voice") { model.toggleVoice() }
-                .accessibilityValue(model.speaks ? "On" : "Off")
         }
-        .padding(.horizontal, 15)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 4)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private func toggle(_ icon: String, _ label: String, _ isOn: Bool, action: @escaping () -> Void) -> some View {
+        RoundButton(icon: icon, label: label, look: isCalm ? isOn ? .lit : .glass : .raised, action: action)
+            .accessibilityValue(isOn ? "On" : "Off")
     }
 
     @ViewBuilder private var step: some View {
@@ -59,10 +72,8 @@ struct RunView: View {
         case .breathe: BreatheStep(model: model)
         case .scripture: ScriptureStep(reading: model.reading)
         case .silence: SilenceStep(model: model)
-        case .gratitude:
-            WritingStep(title: "What are you thankful for?", hint: "One small thing is enough.", text: $model.thanks, isWriting: $isWriting)
-        case .journaling:
-            WritingStep(title: model.prompt, hint: "As much or as little as you like.", text: $model.pages, isWriting: $isWriting)
+        case .gratitude: WritingStep(title: "What are you thankful for?", text: $model.thanks, isWriting: $isWriting)
+        case .journaling: WritingStep(title: model.prompt, text: $model.pages, isWriting: $isWriting)
         case .prayer: PrayerStep(name: $model.person, isWriting: $isWriting, prayers: model.store.library.prayers)
         case .learn: LearnStep(words: $model.words, verse: model.learning)
         case .guided: GuidedStep(model: model)
@@ -70,28 +81,46 @@ struct RunView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 20) {
-            if model.session.steps.count > 1, !isWriting { progress }
-            PillButton(title: model.session.isLast ? "Finish" : "Next") {
-                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        VStack(spacing: 14) {
+            if !isWriting { progress }
+            MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
+                if model.waits { return model.toggleClock() }
                 isWriting = false
                 if !model.advance() { done(true) }
             }
         }
         .padding(.horizontal, Theme.margin)
-        .padding(.top, isWriting ? 10 : 16)
+        .padding(.top, 10)
         .padding(.bottom, 10)
     }
 
+    /// The step of now with its name and time, and a mark for each of the others.
     private var progress: some View {
-        let count = model.session.steps.count, index = model.session.index
+        let index = model.session.index
         return HStack(spacing: 6) {
-            ForEach(0..<count, id: \.self) { item in
-                Capsule().fill(item <= index ? Color.ink : .rule).frame(height: 2)
+            ForEach(Array(model.session.steps.enumerated()), id: \.offset) { item, step in
+                let isNow = item == index
+                HStack(spacing: 5) {
+                    Image(systemName: item < index ? "checkmark" : step.icon).font(.system(size: 13, weight: .medium))
+                    if isNow {
+                        Text(step.movesOn && !model.waits ? "\(step.title) \(model.session.clock.label(at: model.now))" : step.title)
+                            .font(.plain(14, .semibold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+                .foregroundStyle(isCalm ? isNow ? Color.forest : .cream : isNow ? .white : .forest)
+                .padding(.horizontal, isNow ? 12 : 0)
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background(
+                    isCalm ? isNow ? Color.blush : .white.opacity(0.14) : isNow ? .sageDeep : .tint, in: Capsule(style: .circular))
+                .layoutPriority(isNow ? 1 : 0)
             }
-            Text("\(index + 1) of \(count)").font(.plain(15)).padding(.leading, 8).fixedSize()
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement()
-        .accessibilityLabel("Step \(index + 1) of \(count)")
+        .accessibilityLabel("Step \(index + 1) of \(model.session.steps.count), \(model.step.title)")
+        .accessibilityValue(model.step.movesOn && !model.waits ? "\(Wording.time(model.session.clock.left(at: model.now))) left" : "")
     }
 }

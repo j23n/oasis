@@ -1,57 +1,39 @@
 import SwiftUI
 
 /// The one filled button of a screen.
-struct PillButton: View {
-    @Environment(\.theme) private var theme
+struct MainButton: View {
     let title: String
+    /// On the dark screens of the calm steps.
+    var isCalm = false
     var fills = true
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.plain(17, .medium))
-                .foregroundStyle(theme.onSun)
-                .padding(.horizontal, 28)
-                .padding(.vertical, 12)
-                .frame(maxWidth: fills ? .infinity : nil, minHeight: 56)
-                .background(theme.sun, in: Capsule(style: .circular))
-                .contentShape(.capsule)
-        }
-        .buttonStyle(Pressed())
-    }
-}
-
-/// A quieter button with an outline.
-struct OutlineButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.plain(17, .medium))
+                .font(.plain(17, .semibold))
+                .foregroundStyle(isCalm ? Color.forest : .cream)
                 .padding(.horizontal, 24)
-                .frame(minHeight: 48)
-                .overlay { Capsule(style: .circular).strokeBorder(Color.ink) }
+                .padding(.vertical, 12)
+                .frame(maxWidth: fills ? .infinity : nil, minHeight: 54)
+                .background(isCalm ? Color.blush : .forest, in: Capsule(style: .circular))
                 .contentShape(.capsule)
         }
         .buttonStyle(Pressed())
     }
 }
 
-/// Underlined words that do something.
+/// Words that do something.
 struct LinkButton: View {
     let title: String
-    var isOn = true
+    var color = Color.sageDeep
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.plain(17, isOn ? .medium : .regular))
-                .padding(.vertical, 4)
-                .overlay(alignment: .bottom) { if isOn { Color.ink.frame(height: 1) } }
+                .font(.plain(15, .semibold))
+                .foregroundStyle(color)
                 .frame(minWidth: Theme.touch, minHeight: Theme.touch)
                 .contentShape(.rect)
         }
@@ -59,29 +41,52 @@ struct LinkButton: View {
     }
 }
 
-/// One of a few choices, with a line under the chosen one.
-struct Choices<Value: Hashable & Identifiable>: View {
+/// A round button with an icon.
+struct RoundButton: View {
+    enum Look { case raised, flat, glass, lit }
+
+    let icon: String
     let label: String
-    let values: [Value]
-    let title: (Value) -> String
-    @Binding var choice: Value
+    var look = Look.raised
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 20) {
-            ForEach(values) { value in
-                LinkButton(title: title(value), isOn: value == choice) { choice = value }
-                    .accessibilityAddTraits(value == choice ? .isSelected : [])
-            }
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 17))
+                .foregroundStyle(color)
+                .frame(width: Theme.touch, height: Theme.touch)
+                .background(fill, in: .circle)
+                .shadow(color: .shade.opacity(look == .raised ? 0.1 : 0), radius: 7, y: 4)
+                .contentShape(.circle)
         }
-        .accessibilityElement(children: .contain)
+        .buttonStyle(Pressed())
         .accessibilityLabel(label)
+    }
+
+    private var fill: Color {
+        switch look {
+        case .raised: .white
+        case .flat: .cream
+        case .glass: .white.opacity(0.14)
+        case .lit: .blush
+        }
+    }
+
+    private var color: Color {
+        switch look {
+        case .raised, .flat: .soft
+        case .glass: .cream
+        case .lit: .forest
+        }
     }
 }
 
+/// An icon to tap, without a background.
 struct IconButton: View {
     let icon: String
     let label: String
-    var size: CGFloat = 19
+    var size: CGFloat = 17
     let action: () -> Void
 
     var body: some View {
@@ -93,13 +98,129 @@ struct IconButton: View {
 
 struct Icon: View {
     let name: String
-    var size: CGFloat = 19
+    var size: CGFloat = 17
 
     var body: some View {
         Image(systemName: name)
-            .font(.system(size: size, weight: .light))
+            .font(.system(size: size))
             .frame(width: Theme.touch, height: Theme.touch)
             .contentShape(.rect)
+    }
+}
+
+/// An icon on a tinted square, in front of a row.
+struct Tile: View {
+    let icon: String
+    var color = Color.sageDeep
+    var side: CGFloat = 36
+
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: side * 0.46))
+            .foregroundStyle(color)
+            .frame(width: side, height: side)
+            .background(color.opacity(0.12), in: .rect(cornerRadius: side * 0.36))
+            .accessibilityHidden(true)
+    }
+}
+
+/// One of a few choices, on one bar.
+struct Segments<Value: Hashable & Identifiable>: View {
+    let label: String
+    let values: [Value]
+    let title: (Value) -> String
+    /// The chosen one is dark instead of white.
+    var isDark = false
+    @Binding var choice: Value
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(values) { value in
+                let isOn = value == choice
+                Button { choice = value } label: {
+                    Text(title(value))
+                        .font(.plain(15, .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(isOn && isDark ? Color.white : .forest)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity, minHeight: Theme.touch)
+                        .background { if isOn { Capsule(style: .circular).fill(isDark ? Color.sageDeep : .white) } }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(Pressed())
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+                .accessibilityShowsLargeContentViewer { Text(title(value)) }
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .padding(5)
+        .background(Color.tint, in: Capsule(style: .circular))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// A word that can be on or off.
+struct Pill: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.plain(16, .medium))
+                .foregroundStyle(isOn ? Color.white : .ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: Theme.touch)
+                .background(isOn ? Color.sageDeep : .white, in: Capsule(style: .circular))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(Pressed())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// A practice to tap, with its icon.
+struct PracticePill: View {
+    let title: String
+    let icon: String
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: icon).font(.system(size: 15))
+                Text(title).font(.plain(15, .medium))
+            }
+            .foregroundStyle(color)
+            .padding(.leading, 13)
+            .padding(.trailing, 16)
+            .frame(minHeight: Theme.touch)
+            .background(.white, in: Capsule(style: .circular))
+            .contentShape(.capsule)
+        }
+        .buttonStyle(Pressed())
+    }
+}
+
+/// A small label with a tinted background, such as an entry's mood.
+struct Tag: View {
+    let title: String
+    var icon: String?
+    var isMood = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icon { Image(systemName: icon).font(.system(size: 13)) }
+            Text(title).font(.plain(14, .medium))
+        }
+        .foregroundStyle(isMood ? Color(0x6A4A2F) : .sageDeep)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 28)
+        .background(isMood ? Color(0xF1E6D6) : .tint, in: Capsule(style: .circular))
     }
 }
 
@@ -109,12 +230,9 @@ struct Pressed: ButtonStyle {
     }
 }
 
-/// A thin line. The dark one is the horizon.
 struct Rule: View {
-    var isHorizon = false
-
     var body: some View {
-        (isHorizon ? Color.ink : .rule).frame(height: 1).accessibilityHidden(true)
+        Color.rule.frame(height: 1).accessibilityHidden(true)
     }
 }
 
@@ -125,7 +243,45 @@ struct SmallHeading: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).font(.plain(15, .medium)).accessibilityAddTraits(.isHeader)
+        Text(text).font(.plain(15, .semibold)).foregroundStyle(Color.forest).accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct Explanation: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(.plain(16)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Room to write. It scrolls with the words.
+struct Editor: View {
+    let label: String
+    @Binding var text: String
+    var isFocused: FocusState<Bool>.Binding
+
+    var body: some View {
+        TextEditor(text: $text)
+            .font(.reading(21))
+            .lineSpacing(7)
+            .scrollContentBackground(.hidden)
+            .focused(isFocused)
+            .accessibilityLabel(label)
+            .overlay(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text("Write here")
+                        .font(.reading(21))
+                        .foregroundStyle(Color(0x6B6552))
+                        .padding(.leading, 5)
+                        .padding(.top, 8)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, -5)
     }
 }
 
@@ -166,12 +322,24 @@ nonisolated struct Flow: Layout {
     }
 }
 
-/// Dark mode isn't designed yet, so sheets stay white as well.
+extension Color {
+    fileprivate static let shade = Color(0x3E4F41)
+}
+
 extension View {
+    /// A white card with a soft shadow.
+    func card(_ corner: CGFloat = Theme.corner) -> some View {
+        background {
+            RoundedRectangle(cornerRadius: corner).fill(.white).shadow(color: .shade.opacity(0.08), radius: 15, y: 10)
+        }
+    }
+
+    /// The paper under everything. A dark look isn't designed yet, so sheets stay light as well.
     func page() -> some View {
         foregroundStyle(Color.ink)
-            .tint(.ink)
-            .background(Color.white.ignoresSafeArea())
-            .preferredColorScheme(.light)
+            .tint(.sageDeep)
+            .background {
+                LinearGradient(colors: [.cream, Color(0xF3EFE4), .sand], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            }
     }
 }

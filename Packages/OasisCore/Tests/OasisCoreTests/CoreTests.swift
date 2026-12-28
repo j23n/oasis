@@ -122,24 +122,15 @@ var today: Day { Day(now, in: calendar) }
 }
 
 @Suite struct TreeTests {
-    func top(_ layers: [TreeLayer]) -> Double {
-        layers.flatMap(\.segments).map { segment in
-            switch segment {
-            case .move(let p), .line(let p), .quad(let p, _), .curve(let p, _, _): -p.y
-            case .close: 0
-            }
-        }.max() ?? 0
-    }
-
     @Test(arguments: Tree.allCases) func everyVisitMakesItTaller(_ tree: Tree) {
-        let heights = (0...Growth.full).map { top(tree.layers(visits: $0)) }
+        let heights = (0...Growth.full).map { tree.height(visits: $0) }
         #expect(zip(heights, heights.dropFirst()).allSatisfy { $0 < $1 })
-        #expect(top(tree.layers(visits: 500)) == heights.last)
+        #expect(tree.height(visits: 500) == heights.last)
         #expect(heights[0] > 20 && heights[Growth.full] < 330)
     }
 
     @Test func thePalmIsTheTallest() {
-        #expect(Tree.allCases.max { top($0.layers(visits: 60)) < top($1.layers(visits: 60)) } == .palm)
+        #expect(Tree.allCases.max { $0.height(visits: 60) < $1.height(visits: 60) } == .palm)
     }
 }
 

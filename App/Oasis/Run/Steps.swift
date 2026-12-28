@@ -1,78 +1,86 @@
 import OasisCore
 import SwiftUI
 
-/// The sun over the water, big, in the middle.
-struct BigSky: View {
-    /// How high the sun's middle is, in the units of the mockup.
-    let height: Double
-    var water: CGFloat = 48
-    /// How much room the mockup has above the horizon.
-    var room: Double = 250
+/// The words and the sun of a step with closed eyes.
+private struct CalmStep<Words: View>: View {
+    let model: RunModel
+    let sun: Double
+    @ViewBuilder var words: Words
 
     var body: some View {
-        GeometryReader { space in
-            let scale = max(0.3, min(space.size.width / 390, (space.size.height - water - 1) / room))
-            Sky(x: space.size.width / 2, height: height * scale, radius: 104 * scale, water: water) {}
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                words
+                HStack(spacing: 10) {
+                    if model.isStarted {
+                        Button { model.toggleClock() } label: { glass { Text(model.isRunning ? "Pause" : "Continue") } }
+                            .buttonStyle(Pressed())
+                    }
+                    if model.step.hasClock { ambience }
+                }
+                .padding(.top, 4)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 18)
+            CalmSun(height: sun)
         }
     }
-}
 
-struct Explanation: View {
-    let text: String
+    private var ambience: some View {
+        Menu {
+            Picker("Background sound", selection: Binding { model.ambience } set: { model.choose($0) }) {
+                ForEach(Ambience.allCases) { Text($0.title).tag($0) }
+            }
+        } label: {
+            glass {
+                Text(model.ambience.title)
+                Image(systemName: "chevron.down").font(.system(size: 13, weight: .medium))
+            }
+        }
+        .accessibilityLabel("Background sound")
+        .accessibilityValue(model.ambience.title)
+    }
 
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        Text(text).font(.plain(18)).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+    private func glass(@ViewBuilder _ content: () -> some View) -> some View {
+        HStack(spacing: 8, content: content)
+            .font(.plain(16, .semibold))
+            .foregroundStyle(Color.cream)
+            .padding(.horizontal, 22)
+            .frame(minHeight: 48)
+            .background(.white.opacity(0.14), in: Capsule(style: .circular))
+            .contentShape(.capsule)
     }
 }
+
+/// The sun goes down as the time goes by.
+private func sunset(_ model: RunModel) -> Double { 80 - 172 * model.session.clock.progress(at: model.now) }
 
 struct BreatheStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: RunModel
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { _ in
-            let breath = Breath(at: model.session.clock.elapsed(at: model.store.now))
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Title(reduceMotion ? "In for four, out for six" : breath.isIn ? "Breathe in" : "Breathe out", size: reduceMotion ? 44 : 56)
-                    Explanation(explanation)
-                }
-                .padding(.horizontal, Theme.margin)
-                .padding(.top, 16)
-                BigSky(height: reduceMotion ? 140 : -20 + 160 * breath.fullness, water: 90)
+        TimelineView(.animation(paused: reduceMotion || !model.isRunning)) { _ in
+            let breath = Breath(at: model.session.clock.elapsed(at: model.isRunning ? model.store.now : model.now))
+            CalmStep(model: model, sun: reduceMotion ? 80 : -14 + 146 * breath.fullness) {
+                Title(title(breath), size: reduceMotion ? 38 : 48)
+                Explanation(hint)
             }
-            .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: breath.isIn)
+            .onChange(of: breath.isIn) { _, isIn in
+                if model.breathsVibrate, model.isRunning { Haptics.breath(isIn: isIn) }
+            }
         }
     }
 
-    private var explanation: String {
-        let minutes = Wording.minutes(model.session.minutes)
-        if model.isOver { return "That was \(minutes). Carry on when you are ready." }
-        return reduceMotion ? "Slow breaths for \(minutes)." : "Slow breaths for \(minutes). Follow the sun as it rises and sinks."
+    private func title(_ breath: Breath) -> String {
+        if !model.isRunning { return "Paused" }
+        return reduceMotion ? "In for four, out for six" : breath.isIn ? "Breathe in" : "Breathe out"
     }
-}
 
-struct ScriptureStep: View {
-    let reading: Content.Reading
-
-    var body: some View {
-        let text = Bible.text(reading.passage) ?? ""
-        VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Title(text, size: text.count > 240 ? 28 : text.count > 90 ? 36 : 48)
-                    Text(Bible.name(reading.passage)).font(.plain(16, .medium))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 24)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            Rule()
-            Explanation(reading.question).padding(.vertical, 20)
-        }
-        .padding(.horizontal, Theme.margin)
+    private var hint: String {
+        if let note = model.note { return note }
+        if let next = model.next, model.session.clock.left(at: model.now) <= 10 { return "\(next.title) comes next, by itself." }
+        return reduceMotion ? "Slow breaths, in your own time." : "Follow the sun as it rises and sinks."
     }
 }
 
@@ -80,26 +88,19 @@ struct SilenceStep: View {
     let model: RunModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(model.session.clock.label(at: model.now))
-                        .font(.display(68))
-                        .monospacedDigit()
-                        .accessibilityLabel("Time left")
-                        .accessibilityValue(Wording.time(model.session.clock.left(at: model.now)))
-                    Spacer()
-                    if !model.isStarted { LengthButtons(model: model) }
-                }
-                Explanation(
-                    model.isOver
-                        ? "The sun is down. Take all the time you need."
-                        : "Nothing to say and nothing to solve. When the sun is down, a soft bell will ring.")
-                ClockControls(model: model)
+        CalmStep(model: model, sun: sunset(model)) {
+            HStack {
+                Text(model.session.clock.label(at: model.now))
+                    .font(.display(60))
+                    .monospacedDigit()
+                    .accessibilityLabel("Time left")
+                    .accessibilityValue(Wording.time(model.session.clock.left(at: model.now)))
+                Spacer()
+                LengthButtons(model: model)
             }
-            .padding(.horizontal, Theme.margin)
-            .padding(.top, 8)
-            Sunset(model: model)
+            Explanation(
+                model.note ?? "Be still. When the sun is down, a soft bell rings"
+                    + (model.next.map { " and \($0.title.lowercased()) follows." } ?? "."))
         }
     }
 }
@@ -108,37 +109,21 @@ struct GuidedStep: View {
     let model: RunModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 18) {
-                Title(model.guide.lines[model.guideLine], size: 38)
-                    .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
-                    .id(model.guideLine)
-                    .transition(.opacity)
+        CalmStep(model: model, sun: sunset(model)) {
+            Title(model.guide.lines[model.guideLine], size: 32)
+                .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
+                .id(model.guideLine)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.8), value: model.guideLine)
+            if model.waits {
                 HStack {
-                    Text(model.session.clock.label(at: model.now))
-                        .font(.plain(17))
-                        .monospacedDigit()
-                        .accessibilityLabel("Time left")
-                        .accessibilityValue(Wording.time(model.session.clock.left(at: model.now)))
-                    if !model.isStarted { LengthButtons(model: model) }
+                    Text(model.session.clock.label(at: model.now)).font(.plain(17)).monospacedDigit()
+                    LengthButtons(model: model)
                 }
-                .frame(minHeight: Theme.touch)
-                ClockControls(model: model)
+            } else if let note = model.note {
+                Explanation(note)
             }
-            .animation(.easeInOut(duration: 0.8), value: model.guideLine)
-            .padding(.horizontal, Theme.margin)
-            .padding(.top, 14)
-            Sunset(model: model)
         }
-    }
-}
-
-/// The sun goes down as the time goes by.
-private struct Sunset: View {
-    let model: RunModel
-
-    var body: some View {
-        BigSky(height: 100 - 210 * model.session.clock.progress(at: model.now), room: 210)
     }
 }
 
@@ -146,88 +131,94 @@ private struct LengthButtons: View {
     let model: RunModel
 
     var body: some View {
-        HStack(spacing: 0) {
-            IconButton(icon: "minus", label: "Shorter") { model.change(longer: false) }
-                .disabled(!model.session.canChange(longer: false, at: model.now))
-            IconButton(icon: "plus", label: "Longer") { model.change(longer: true) }
-                .disabled(!model.session.canChange(longer: true, at: model.now))
+        if model.waits {
+            HStack(spacing: 0) {
+                IconButton(icon: "minus", label: "Shorter") { model.change(longer: false) }
+                    .disabled(!model.session.canChange(longer: false, at: model.now))
+                IconButton(icon: "plus", label: "Longer") { model.change(longer: true) }
+                    .disabled(!model.session.canChange(longer: true, at: model.now))
+            }
         }
-        .padding(.trailing, -13)
     }
 }
 
-private struct ClockControls: View {
-    let model: RunModel
+struct ScriptureStep: View {
+    let reading: Content.Reading
 
     var body: some View {
-        Flow(spacing: 24) {
-            if !model.isOver {
-                OutlineButton(title: model.session.clock.isRunning ? "Pause" : model.isStarted ? "Resume" : "Start") { model.toggleClock() }
+        let text = Bible.text(reading.passage) ?? ""
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 18) {
+                    Title(text, size: text.count > 240 ? 25 : text.count > 90 ? 30 : 37).foregroundStyle(Color.forest)
+                    Text(Bible.name(reading.passage)).font(.plain(15, .semibold)).foregroundStyle(Color.goldText)
+                }
+                .frame(maxWidth: .infinity, minHeight: 264, alignment: .leading)
+                .padding(26)
+                .card()
+                Text(reading.question).font(.plain(18)).lineSpacing(5).padding(.horizontal, 6)
             }
-            Choices(
-                label: "Background sound", values: Ambience.allCases, title: \.title,
-                choice: Binding { model.ambience } set: { model.choose($0) })
+            .padding(.horizontal, Theme.margin)
+            .padding(.vertical, 20)
         }
+        .scrollBounceBehavior(.basedOnSize)
     }
 }
 
 struct WritingStep: View {
     let title: String
-    let hint: String
     @Binding var text: String
-    @Binding var isWriting: Bool
+    var isWriting: FocusState<Bool>.Binding
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Title(title, size: isWriting ? 32 : 44)
-            if !isWriting { Text(hint).font(.plain(17)) }
-            LinedEditor(text: $text, label: title, isFocused: $isWriting)
+        VStack(alignment: .leading, spacing: 8) {
+            Title(title, size: 29).foregroundStyle(Color.forest)
+            Editor(label: title, text: $text, isFocused: isWriting)
         }
+        .padding(22)
+        .card()
         .padding(.horizontal, Theme.margin)
-        .padding(.top, 14)
-        .padding(.bottom, 10)
-        .animation(.easeInOut(duration: 0.2), value: isWriting)
+        .padding(.top, 18)
+        .padding(.bottom, 8)
     }
 }
 
 struct PrayerStep: View {
     @Binding var name: String
-    @Binding var isWriting: Bool
+    var isWriting: FocusState<Bool>.Binding
     let prayers: [PrayerFor]
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Title("Who is on your mind?")
+                Title("Who is on your mind?", size: 30).foregroundStyle(Color.forest)
                 Explanation("Say their name, and ask one good thing for them.")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Add them to your prayer list").font(.plain(16, .medium)).accessibilityHidden(true)
-                    TextField("", text: $name)
-                        .font(.display(28))
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .focused($isFocused)
-                        .submitLabel(.done)
-                        .frame(minHeight: 52)
-                        .accessibilityLabel("Add them to your prayer list")
-                    Rule(isHorizon: true)
-                }
-                .padding(.top, 18)
                 let open = prayers.filter { !$0.answered }
                 if !open.isEmpty {
-                    SmallHeading("Already on it").padding(.top, 14)
-                    Flow(spacing: 22, lineSpacing: 4) {
-                        ForEach(open) { Text($0.name).font(.display(24)) }
+                    Flow(spacing: 8, lineSpacing: 8) {
+                        ForEach(open) {
+                            Text($0.name).font(.plain(16)).padding(.horizontal, 16).frame(minHeight: 40)
+                                .background(Color.cream, in: Capsule(style: .circular))
+                        }
                     }
                 }
+                TextField("Add someone to your list", text: $name, prompt: Text("Add someone to your list").foregroundStyle(Color(0x6B6552)))
+                    .font(.plain(17))
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .focused(isWriting)
+                    .submitLabel(.done)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 50)
+                    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.rule) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(22)
+            .card()
             .padding(.horizontal, Theme.margin)
-            .padding(.vertical, 14)
+            .padding(.vertical, 18)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .onChange(of: isFocused) { isWriting = isFocused }
     }
 }
 
@@ -236,46 +227,80 @@ struct LearnStep: View {
     let verse: VerseRef
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Flow(spacing: 9, lineSpacing: 2) {
-                        ForEach(Array(words.words.enumerated()), id: \.offset) { index, word in
-                            if words.hides(index) {
-                                Button { words.show(index) } label: {
-                                    Text(word).font(.display(size)).opacity(0)
-                                        .overlay(alignment: .bottom) { Color.ink.frame(height: 1.5) }
-                                        .frame(minHeight: Theme.touch)
-                                        .contentShape(.rect)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Hidden word")
-                                .accessibilityHint("Shows the word")
-                            } else {
-                                Text(word).font(.display(size)).frame(minHeight: Theme.touch)
-                            }
-                        }
-                    }
-                    Text(Bible.name(verse)).font(.plain(16, .medium))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 16)
+        ScrollView {
+            VStack(spacing: 14) {
+                LearningCard(words: $words, verse: verse)
+                LevelPicker(words: $words)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            Rule()
-            VStack(alignment: .leading, spacing: 2) {
-                Explanation(words.canHideMore ? "Say it aloud. Tap a gap if you need the word." : "The whole verse, from memory.")
-                Flow(spacing: 26) {
-                    if words.canHideMore { LinkButton(title: "Hide more words") { words.hideMore() } }
-                    LinkButton(title: "Show all") { words.showAll() }
-                }
-            }
-            .padding(.vertical, 14)
+            .padding(.horizontal, Theme.margin)
+            .padding(.vertical, 18)
         }
-        .padding(.horizontal, Theme.margin)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+}
+
+/// A verse with gaps. A tap shows the word.
+struct LearningCard: View {
+    @Binding var words: HiddenWords
+    let verse: VerseRef
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(Bible.name(verse)).font(.plain(15, .semibold)).foregroundStyle(Color.goldText)
+            Flow(spacing: 8, lineSpacing: 0) {
+                ForEach(Array(words.words.enumerated()), id: \.offset) { index, word in
+                    if words.hides(index) {
+                        Button { words.show(index) } label: {
+                            Text(word).font(.display(size)).opacity(0)
+                                .background(Color.sage.opacity(0.24), in: .rect(cornerRadius: 9))
+                                .overlay(alignment: .bottom) { Capsule().fill(Color.sage).frame(height: 2) }
+                                .frame(minWidth: 24, minHeight: Theme.touch)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Hidden word")
+                        .accessibilityHint("Shows the word")
+                    } else {
+                        Text(word).font(.display(size)).frame(minHeight: Theme.touch)
+                            .accessibilityLabel(phrase(at: index))
+                            .accessibilityHidden(index > 0 && !words.hides(index - 1))
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, minHeight: 204, alignment: .topLeading)
+        .padding(20)
+        .card()
     }
 
-    private var size: CGFloat { words.words.count > 30 ? 26 : words.words.count > 14 ? 32 : 42 }
+    /// The words from here to the next gap. VoiceOver says them together, at the first of them.
+    private func phrase(at index: Int) -> String {
+        words.words.indices.dropFirst(index).prefix { !words.hides($0) }.map { words.words[$0] }.joined(separator: " ")
+    }
+
+    private var size: CGFloat { words.words.count > 30 ? 21 : words.words.count > 14 ? 24 : 28 }
+}
+
+struct LevelPicker: View {
+    @Binding var words: HiddenWords
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Segments(
+                label: "How much is hidden", values: HiddenWords.Level.allCases, title: \.title, isDark: true, choice: $words.level)
+            Text(hint).font(.plain(15)).foregroundStyle(Color.soft).multilineTextAlignment(.center)
+        }
+    }
+
+    private var hint: String {
+        switch words.level {
+        case .read: "Read it aloud, twice."
+        case .hints: "Say it aloud. Tap a gap to see the word."
+        case .almost: "Half of it is yours already."
+        case .recall: "The whole verse, from memory."
+        }
+    }
 }
 
 /// Numbers in words that read well and that VoiceOver says right.

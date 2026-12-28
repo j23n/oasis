@@ -31,6 +31,11 @@ private let start = Date(timeIntervalSince1970: 1_800_000_000)
         library.name = "Anna"
         #expect(library.entries.count == 1)
         #expect(try Library.decode(library.encoded()) == library)
+        #expect(library.finishDraft(at: start + 60))
+        #expect(library.draft == nil && library.entries.map(\.title) == [fact.question, "After Examen"])
+        #expect(library.entries[0].fact == fact && library.entries[0].date == start + 60)
+        library.draft = Entry(title: "What made you glad today?", text: " ", date: start)
+        #expect(!library.finishDraft(at: start) && library.entries.count == 2)
     }
 }
 

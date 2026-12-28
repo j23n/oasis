@@ -9,19 +9,22 @@ nonisolated struct SunShape: Shape {
         let disc = Path(ellipseIn: rect)
         guard isMoon else { return disc }
         // A crescent that is open to the upper right.
-        let bite = rect.offsetBy(dx: rect.width * 0.2, dy: -rect.height * 0.107)
+        let bite = rect.offsetBy(dx: rect.width * 0.24, dy: -rect.height * 0.16)
         return disc.subtracting(Path(ellipseIn: bite))
     }
 }
 
-/// Five short lines of light on the water.
-nonisolated struct Ripples: Shape {
+/// The sand at the edge of the water, which is a little higher on the left.
+private nonisolated struct Dune: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        for (index, line) in [(-58.0, 58.0), (-44, 56), (-50, 26), (-38, 38), (-18, 12)].enumerated() {
-            path.addRect(CGRect(
-                x: rect.midX + line.0, y: rect.minY + 6 + Double(index) * 8, width: line.1 - line.0, height: 1.5))
-        }
+        let side = rect.width / 358
+        path.move(to: CGPoint(x: 0, y: rect.minY + 8))
+        path.addQuadCurve(to: CGPoint(x: 179 * side, y: rect.minY + 6), control: CGPoint(x: 90 * side, y: rect.minY - 4))
+        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + 7), control: CGPoint(x: 268 * side, y: rect.minY + 16))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: 0, y: rect.maxY))
+        path.closeSubpath()
         return path
     }
 }
@@ -66,72 +69,71 @@ nonisolated extension Path {
     }
 }
 
-/// The sun over the water: the sky, the horizon and the light under it. `height` is how high the
-/// sun's middle is, from the horizon.
-struct Sky<Trees: View>: View {
-    @Environment(\.theme) private var theme
+/// Sky, sun, sand and water. `height` is how high the sun's middle is above the ground.
+struct Landscape<Trees: View>: View {
+    let theme: Theme
     let x: CGFloat
     let height: CGFloat
     let radius: CGFloat
-    var isMoon = false
-    var water: CGFloat = 48
-    var animation: Animation?
+    /// How much of it is ground.
+    var ground: CGFloat = 32
     @ViewBuilder var trees: Trees
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                Color.clear
-                SunShape(isMoon: isMoon)
+        GeometryReader { space in
+            let base = space.size.height - ground
+            ZStack(alignment: .topLeading) {
+                LinearGradient(colors: theme.sky, startPoint: .top, endPoint: .bottom)
+                SunShape(isMoon: theme.isMoon)
                     .fill(theme.sun)
                     .frame(width: radius * 2, height: radius * 2)
-                    .offset(x: x - radius, y: radius - height)
-                    .animation(animation, value: x)
-                    .animation(animation, value: height)
+                    .offset(x: x - radius, y: base - height - radius)
+                Dune()
+                    .fill(theme.sand)
+                    .frame(height: ground + 14)
+                    .offset(y: base - 14)
                 trees
+                    .frame(width: space.size.width, height: base - 6)
+                water(width: space.size.width)
+                    .offset(y: base + ground * 0.28)
             }
-            .clipShape(AboveHorizon())
-            Rule(isHorizon: true)
-            Ripples()
-                .fill(theme.sun)
-                .frame(width: 130, height: water)
-                .offset(x: x - 65)
-                .animation(animation, value: x)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityHidden(true)
     }
-}
 
-/// Hides only what is under the horizon, so that a tall tree or the sun can reach up into the text.
-private nonisolated struct AboveHorizon: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: rect.minX, y: rect.minY - 1000, width: rect.width, height: rect.height + 1000))
+    private func water(width: CGFloat) -> some View {
+        ZStack {
+            Ellipse().fill(theme.water).frame(width: width * 0.58, height: ground * 0.6)
+            Ellipse().fill(theme.lightWater).frame(width: width * 0.4, height: ground * 0.33).offset(x: -6, y: -1)
+        }
+        .frame(width: width)
     }
 }
 
 /// The four trees at the edge of the water.
 struct OasisScene: View {
-    static let columns: [CGFloat] = [70, 153, 237, 320]
+    static let columns: [CGFloat] = [47.5, 135, 222.5, 310]
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let time: TimeOfDay
     let visits: [TimeOfDay: Int]
 
     var body: some View {
         GeometryReader { space in
-            let theme = Theme(time), side = space.size.width / 390
-            let scale = max(0.4, min(side, (space.size.height - 49) / 322))
-            Sky(
-                x: Self.columns[time.index] * side, height: theme.sunHeight * scale, radius: theme.sunRadius * scale,
-                isMoon: theme.isMoon, animation: reduceMotion ? nil : .smooth(duration: 0.9)
+            let theme = Theme(time), side = space.size.width / 358, ground: CGFloat = 32
+            // The palm at its tallest just fits.
+            let scale = min(0.6 * side, (space.size.height - ground - 8) / 312), sun = space.size.height / 206
+            Landscape(
+                theme: theme, x: Self.columns[time.index] * side, height: theme.sunHeight * sun, radius: theme.sunRadius * sun, ground: ground
             ) {
-                ForEach(TimeOfDay.allCases) { time in
-                    let count = visits[time] ?? 0, width = 170 * side
-                    TreeView(tree: time.tree, visits: count, scale: scale * (count > 0 ? 0.92 : 1.25), theme: theme)
-                        .frame(width: width)
-                        .offset(x: Self.columns[time.index] * side - width / 2)
+                ZStack(alignment: .bottomLeading) {
+                    ForEach(TimeOfDay.allCases) { time in
+                        let count = visits[time] ?? 0, width = 170 * side
+                        TreeView(tree: time.tree, visits: count, scale: scale * (count > 0 ? 1 : 1.9), theme: theme)
+                            .frame(width: width)
+                            .offset(x: Self.columns[time.index] * side - width / 2)
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
         }
         .accessibilityElement()
@@ -140,7 +142,51 @@ struct OasisScene: View {
 
     private var label: String {
         visits.values.allSatisfy { $0 == 0 }
-            ? "Your oasis on day one: four seedlings at the edge of the water"
-            : "Your oasis: an almond tree, a palm, a pomegranate and a cedar at the edge of the water"
+            ? "Your oasis on day one: four seedlings by the water"
+            : "Your oasis: an almond tree, a palm, a pomegranate and a cedar by the water"
+    }
+}
+
+/// The large sun of the calm steps, over a line of water. `height` is how high its middle is, in the
+/// units of the mockup.
+struct CalmSun: View {
+    let height: Double
+    var water: CGFloat = 70
+
+    var body: some View {
+        GeometryReader { space in
+            let base = max(0, space.size.height - water), scale = max(0.35, min(1, base / 230)), radius = 90 * scale
+            ZStack(alignment: .topLeading) {
+                ZStack {
+                    Circle()
+                        .fill(RadialGradient(
+                            colors: [Color.blush.opacity(0.34), Color.blush.opacity(0)], center: .center,
+                            startRadius: 0, endRadius: radius * 1.6))
+                        .frame(width: radius * 3.2, height: radius * 3.2)
+                    Circle().fill(Color.blush).frame(width: radius * 2, height: radius * 2)
+                }
+                .position(x: space.size.width / 2, y: base - height * scale)
+                .frame(width: space.size.width, height: base)
+                .clipped()
+                Color.cream.opacity(0.55).frame(height: 1).offset(y: base)
+                Ripples()
+                    .stroke(Color.blush.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    .frame(width: 130, height: 36)
+                    .offset(x: space.size.width / 2 - 65, y: base + 10)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Four short lines of light on the water.
+nonisolated struct Ripples: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for (index, line) in [(-60.0, 60.0), (-45, 53), (-53, 21), (-29, 17)].enumerated() {
+            path.move(to: CGPoint(x: rect.midX + line.0, y: rect.minY + Double(index) * 9))
+            path.addLine(to: CGPoint(x: rect.midX + line.1, y: rect.minY + Double(index) * 9))
+        }
+        return path
     }
 }

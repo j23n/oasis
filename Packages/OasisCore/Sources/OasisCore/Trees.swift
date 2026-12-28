@@ -46,6 +46,16 @@ extension Tree {
         }
     }
 
+    /// How tall it is, in the same units as its layers.
+    public func height(visits: Int) -> Double {
+        layers(visits: visits).flatMap(\.segments).reduce(0) { top, segment in
+            switch segment {
+            case .move(let point), .line(let point), .quad(let point, _), .curve(let point, _, _): max(top, -point.y)
+            case .close: top
+            }
+        }
+    }
+
     private func seedling() -> [TreeLayer] {
         var stem = Pen(), right = Pen(), left = Pen()
         let height: Double = switch self { case .almond: 26; case .palm: 21; case .pomegranate: 24; case .cedar: 19 }

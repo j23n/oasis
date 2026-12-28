@@ -3,7 +3,7 @@ import OasisCore
 import Observation
 import UIKit
 
-/// A check-in, or one practice, from the first step to the last. It keeps the time, the sounds and
+/// A pause, or one practice, from the first step to the last. It keeps the time, the sounds and
 /// what is written, and hands everything over at the end.
 @Observable
 final class RunModel: Identifiable {
@@ -17,10 +17,16 @@ final class RunModel: Identifiable {
     let prompt: String
     let learning: VerseRef
     var words: HiddenWords
+    /// Said for a moment under the title, such as what a button just did.
+    private(set) var note: String?
+    /// The person wants to feel each breath. Start and end always vibrate.
+    private(set) var breathsVibrate: Bool
 
     var thanks = ""
     var pages = ""
     var person = ""
+    /// Nothing moves on while someone types.
+    var isTyping = false
 
     /// Moves forward a few times a second while a clock runs.
     private(set) var now: Date
@@ -33,10 +39,12 @@ final class RunModel: Identifiable {
     @ObservationIgnored let store: OasisStore
     @ObservationIgnored private let sound: SoundPlayer
     @ObservationIgnored private let reminders: Reminders
+    @ObservationIgnored private let settings: UserDefaults
+    private static let silentBreaths = "silentBreaths"
 
     init(
         session: Session, speaks: Bool, look: TimeOfDay, learning: VerseRef? = nil,
-        store: OasisStore, sound: SoundPlayer, reminders: Reminders
+        store: OasisStore, sound: SoundPlayer, reminders: Reminders, settings: UserDefaults
     ) {
         self.session = session
         self.speaks = speaks
@@ -44,13 +52,15 @@ final class RunModel: Identifiable {
         self.store = store
         self.sound = sound
         self.reminders = reminders
+        self.settings = settings
+        breathsVibrate = !settings.bool(forKey: Self.silentBreaths)
         now = store.now
         reading = Content.reading(for: look, on: store.today, in: store.calendar)
         guide = Content.guide(for: look)
         prompt = Content.prompt(store.library.prompt)
         let verse = learning ?? store.library.dueVerse(on: store.today) ?? reading.passage.first
         self.learning = verse
-        words = HiddenWords(Bible.text(Passage(verse)) ?? "")
+        words = HiddenWords(Bible.text(Passage(verse)) ?? "", level: .hints)
     }
 
     var step: Practice { session.step }
@@ -58,6 +68,13 @@ final class RunModel: Identifiable {
     var ambience: Ambience { store.library.ambience }
     var isStarted: Bool { session.clock.isRunning || session.clock.elapsed(at: now) > 0 }
     var isOver: Bool { session.clock.isOver(at: now) }
+    /// The step waits for Start.
+    var waits: Bool { step.hasClock && !isStarted }
+    var next: Practice? { session.isLast ? nil : session.steps[session.index + 1] }
+    /// The entry that was written on the way, for the mood afterwards.
+    var lastEntry: UUID? {
+        store.library.entries.first { $0.id == pagesEntry || $0.id == thanksEntry }?.id
+    }
     var guideLine: Int { guide.line(at: session.clock.progress(at: now)) }
 
     // MARK: Moving on
@@ -70,19 +87,30 @@ final class RunModel: Identifiable {
     private func enterStep() {
         spokenLine = nil
         hasRung = false
-        if session.clock.isRunning { quiet.start(at: now) }
-        if speaks { speakStep() }
+        note = nil
+        if session.clock.isRunning {
+            quiet.start(at: now)
+            Haptics.start()
+            if step.hasClock { sound.play(ambience) }
+        }
+        if speaks, !(step == .guided && isRunning) { speakStep() }
         keepAwake()
     }
 
+    var isRunning: Bool { session.clock.isRunning }
+
     /// Goes to the next step. After the last one it is false.
-    func advance() -> Bool {
+    /// - Parameter flowing: the time of the step is over, and nobody tapped.
+    func advance(flowing: Bool = false) -> Bool {
         now = store.now
         quiet.stop(at: now)
         sound.stop()
         finishStep()
-        guard !session.isLast else { return false }
-        session.advance(at: now)
+        guard !session.isLast else {
+            if !flowing { Haptics.end() }
+            return false
+        }
+        session.advance(at: now, flowing: flowing)
         enterStep()
         return true
     }
@@ -94,7 +122,7 @@ final class RunModel: Identifiable {
         case .prayer:
             store.change { $0.pray(for: person) }
         case .learn:
-            let remembered = words.level == HiddenWords.all, today = store.today, calendar = store.calendar
+            let remembered = words.level == .recall, today = store.today, calendar = store.calendar
             store.change { $0.practiced(learning, remembered: remembered, on: today, in: calendar) }
         default: break
         }
@@ -133,7 +161,8 @@ final class RunModel: Identifiable {
         } else {
             session.clock.start(at: now)
             quiet.start(at: now)
-            sound.play(ambience)
+            Haptics.start()
+            if step.hasClock { sound.play(ambience) }
             speakLine()
         }
         keepAwake()
@@ -148,15 +177,31 @@ final class RunModel: Identifiable {
         }
     }
 
-    /// Runs as long as the screen is there. With a sound, also while the phone is locked.
+    /// Runs as long as the screen is there. With a sound, also while the phone is locked. It returns
+    /// when the time of the last step is over.
     func tick() async {
         while !Task.isCancelled {
             now = store.now
-            if step.hasClock, session.clock.isRunning {
-                speakLine()
-                if isOver { ringOnce() }
+            speakLine()
+            if session.isReadyToMoveOn(at: now), !isTyping {
+                ringOnce()
+                if !advance(flowing: true) { return }
             }
             try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
+    func toggleBreaths() {
+        breathsVibrate.toggle()
+        settings.set(!breathsVibrate, forKey: Self.silentBreaths)
+        say(breathsVibrate ? "You will feel each breath." : "Breaths are still. Start and end vibrate.")
+    }
+
+    private func say(_ text: String) {
+        note = text
+        Task {
+            try? await Task.sleep(for: .seconds(4))
+            if note == text { note = nil }
         }
     }
 
@@ -164,16 +209,16 @@ final class RunModel: Identifiable {
         guard !hasRung else { return }
         hasRung = true
         quiet.stop(at: now)
-        sound.fadeOut()
-        sound.ring()
-        reminders.cancelBell()
-        keepAwake()
+        Haptics.end()
+        if step.hasClock {
+            sound.ring()
+            reminders.cancelBell()
+        }
     }
 
-    /// The screen stays on for breath and silence, until their time is over.
+    /// The screen stays on while a step runs that moves on by itself.
     private func keepAwake() {
-        let watches = step == .breathe || step.hasClock
-        UIApplication.shared.isIdleTimerDisabled = watches && session.clock.isRunning && !isOver
+        UIApplication.shared.isIdleTimerDisabled = step.movesOn && session.clock.isRunning && !isOver
     }
 
     // MARK: The app comes and goes
@@ -207,6 +252,7 @@ final class RunModel: Identifiable {
     func toggleVoice() {
         speaks.toggle()
         spokenLine = nil
+        say(speaks ? "Voice on." : "Voice off.")
         if speaks { step.hasClock && isStarted ? speakLine() : speakStep() } else { sound.stopTalking() }
     }
 
@@ -215,7 +261,7 @@ final class RunModel: Identifiable {
         case .breathe: sound.say("Breathe in as the sun rises, and out as it sinks.")
         case .scripture:
             sound.say("\(Bible.text(reading.passage) ?? "") \(Bible.name(reading.passage)). \(reading.question)")
-        case .silence: sound.say("Nothing to say, and nothing to solve. Start when you are ready.")
+        case .silence: sound.say("Be still. There is nothing to say, and nothing to solve.")
         case .gratitude: sound.say("What are you thankful for?")
         case .journaling: sound.say(prompt)
         case .prayer: sound.say("Who is on your mind? Say their name, and ask one good thing for them.")

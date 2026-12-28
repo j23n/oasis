@@ -140,6 +140,17 @@ public struct Library: Codable, Equatable, Sendable {
         }
     }
 
+    /// Keeps the draft as an entry of now, if there is something in it.
+    @discardableResult
+    public mutating func finishDraft(at now: Date) -> Bool {
+        guard let draft else { return false }
+        self.draft = nil
+        guard !draft.isBlank else { return false }
+        save(Entry(
+            id: draft.id, title: draft.title, text: draft.text, date: now, verse: draft.verse, mood: draft.mood, fact: draft.fact))
+        return true
+    }
+
     public mutating func delete(_ entry: Entry) { entries.removeAll { $0.id == entry.id } }
 
     public mutating func pray(for name: String) {

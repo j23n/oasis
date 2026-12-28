@@ -6,19 +6,30 @@ import Observation
 @Observable
 final class AppModel {
     enum Tab: String, CaseIterable, Identifiable {
-        case oasis, practices, bible, journal
+        case today, bible, journal, memorize
         var id: Self { self }
         var title: String { rawValue.capitalized }
+
+        var icon: String {
+            switch self {
+            case .today: "house"
+            case .bible: "book.closed"
+            case .journal: "pencil.line"
+            case .memorize: "circle.circle"
+            }
+        }
     }
 
     enum Sheet: Identifiable {
-        case edit(TimeOfDay), entry(OasisCore.Entry), settings, books, search, kept
+        case edit(TimeOfDay), entry(OasisCore.Entry), mood(MoodFor), settings, health, books, search, kept
 
         var id: String {
             switch self {
             case .edit(let time): "edit.\(time.rawValue)"
             case .entry(let entry): "entry.\(entry.id)"
+            case .mood: "mood"
             case .settings: "settings"
+            case .health: "health"
             case .books: "books"
             case .search: "search"
             case .kept: "kept"
@@ -26,12 +37,25 @@ final class AppModel {
         }
     }
 
-    /// A finished check-in, to show its tree.
-    struct Finished: Equatable { let time: TimeOfDay }
+    /// What a mood belongs to: what is being written, or the pause that was just finished.
+    enum MoodFor { case draft, pause }
 
-    var tab = Tab.oasis
+    /// A finished pause, to show its tree.
+    struct Finished: Equatable {
+        let time: TimeOfDay
+        let minutes: Int
+        /// The entry that keeps the mood.
+        var entry: UUID?
+        var mood: Mood?
+    }
+
+    var tab = Tab.today
+    /// The keyboard is open, so the tab bar makes room.
+    var isWriting = false
+    /// The first start shows what Oasis is.
+    private(set) var isWelcoming: Bool
     var sheet: Sheet?
-    /// The check-in that the home screen shows, and that gives the other screens their color.
+    /// The pause that is open on the home screen.
     var time: TimeOfDay
     private(set) var run: RunModel?
     private(set) var finished: Finished?
@@ -53,6 +77,14 @@ final class AppModel {
         self.settings = settings
         self.sound = sound
         time = store.current
+        isWelcoming = store.problem == nil && store.library.visits.isEmpty && !settings.bool(forKey: Self.welcomed)
+    }
+
+    private static let welcomed = "welcomed"
+
+    func endWelcome() {
+        settings.set(true, forKey: Self.welcomed)
+        isWelcoming = false
     }
 
     static func start() -> AppModel {
@@ -70,7 +102,7 @@ final class AppModel {
             health: HealthLog(settings: settings), settings: settings, sound: SoundPlayer())
     }
 
-    // MARK: Check-ins
+    // MARK: Pauses
 
     func begin(_ time: TimeOfDay) {
         let checkIn = store.library.checkIn(time)
@@ -86,7 +118,7 @@ final class AppModel {
         sheet = nil
         let model = RunModel(
             session: session, speaks: speaks, look: look, learning: verse,
-            store: store, sound: sound, reminders: reminders)
+            store: store, sound: sound, reminders: reminders, settings: settings)
         run = model
         model.begin()
     }
@@ -96,16 +128,19 @@ final class AppModel {
         if isDone, let time = run.session.time {
             let today = store.today
             store.change { $0.finish(time, on: today) }
-            finished = Finished(time: time)
+            finished = Finished(time: time, minutes: 0, entry: run.lastEntry)
         }
         lastQuiet = run.end()
+        if let time = finished?.time {
+            finished = Finished(time: time, minutes: DayFact.minutes(of: lastQuiet), entry: finished?.entry)
+        }
         self.run = nil
         saveQuiet()
     }
 
-    /// Adds the last check-in to Apple Health, once, if that is on.
+    /// Adds the last pause to Apple Health, once, if that is on.
     func saveQuiet() {
-        guard health.isOn else { return }
+        guard health.isSaving(.minutes) else { return }
         let stretches = lastQuiet
         lastQuiet = []
         Task { await health.save(stretches) }
@@ -114,6 +149,39 @@ final class AppModel {
     func closeFinished() {
         finished = nil
         time = store.current
+    }
+
+    // MARK: The journal
+
+    /// Starts an entry about a verse. What was being written before is kept as an entry of its own.
+    func write(about verse: VerseRef) {
+        store.change { library in
+            library.finishDraft(at: store.now)
+            library.draft = Entry(title: "On \(Bible.name(verse))", text: "", date: store.now, verse: verse)
+        }
+        sheet = nil
+        tab = .journal
+    }
+
+    func set(_ mood: Mood, for place: MoodFor) {
+        switch place {
+        case .draft: store.change { $0.draft?.mood = mood }
+        case .pause:
+            guard var finished else { return }
+            finished.mood = mood
+            store.change { library in
+                if var entry = library.entries.first(where: { $0.id == finished.entry }) {
+                    entry.mood = mood
+                    library.save(entry)
+                } else {
+                    let entry = Entry(title: "After \(finished.time.title)", text: "", date: store.now, mood: mood)
+                    library.save(entry)
+                    finished.entry = entry.id
+                }
+            }
+            self.finished = finished
+        }
+        Task { await health.save(mood, at: store.now) }
     }
 
     // MARK: Coming and going
@@ -136,17 +204,17 @@ final class AppModel {
         guard run == nil else { return }
         finished = nil
         sheet = nil
-        tab = .oasis
+        tab = .today
         self.time = time
     }
 
-    // MARK: Offers, each made once and only after a check-in
+    // MARK: Offers, each made once and only after a pause
 
     enum Offer: String { case reminders, health }
 
     var offer: Offer? {
         if reminders.permission == .unknown, !settings.bool(forKey: "offered.reminders") { return .reminders }
-        if health.isAvailable, !health.isOn, !settings.bool(forKey: "offered.health") { return .health }
+        if health.isAvailable, !health.isSaving(.minutes), !settings.bool(forKey: "offered.health") { return .health }
         return nil
     }
 
