@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// A verse as it is set in print. SwiftUI's own text can't indent the rest of a long line of
-/// poetry, so this is a label from UIKit.
+/// poetry, so UIKit draws this one.
 struct VerseText: UIViewRepresentable {
     @Environment(\.dynamicTypeSize) private var typeSize
     let verse: Verse
@@ -11,22 +11,40 @@ struct VerseText: UIViewRepresentable {
     let mark: Highlight?
     let isPicked: Bool
 
-    func makeUIView(context: Context) -> UILabel {
-        let label = UILabel()
-        label.numberOfLines = 0
-        label.isAccessibilityElement = false
-        return label
+    func makeUIView(context: Context) -> Page { Page() }
+
+    func updateUIView(_ page: Page, context: Context) {
+        page.text = text(UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize)))
     }
 
-    func updateUIView(_ label: UILabel, context: Context) {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        label.attributedText = text(traits)
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UILabel, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Page, context: Context) -> CGSize? {
         guard let width = proposal.width, width.isFinite, width > 0 else { return nil }
-        let size = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-        return CGSize(width: width, height: size.height.rounded(.up))
+        return CGSize(width: width, height: uiView.height(width: width))
+    }
+
+    /// Draws every line. A UILabel leaves out the last one when it measures a little too low.
+    final class Page: UIView {
+        var text = NSAttributedString() { didSet { setNeedsDisplay() } }
+
+        init() {
+            super.init(frame: .zero)
+            backgroundColor = .clear
+            contentMode = .redraw
+            isAccessibilityElement = false
+        }
+
+        @available(*, unavailable) required init?(coder: NSCoder) { nil }
+
+        func height(width: CGFloat) -> CGFloat {
+            text.boundingRect(
+                with: CGSize(width: width, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, context: nil
+            ).height.rounded(.up)
+        }
+
+        override func draw(_ rect: CGRect) {
+            let room = CGRect(x: 0, y: 0, width: bounds.width, height: .greatestFiniteMagnitude)
+            text.draw(with: room, options: .usesLineFragmentOrigin, context: nil)
+        }
     }
 
     private func font(_ name: String, _ size: CGFloat, _ traits: UITraitCollection) -> UIFont {
