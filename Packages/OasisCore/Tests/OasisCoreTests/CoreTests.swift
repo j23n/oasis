@@ -150,7 +150,9 @@ var today: Day { Day(now, in: calendar) }
         #expect(library.current(at: 13 * 60, on: today) == .midday)
         library.finish(.midday, on: today)
         #expect(library.current(at: 13 * 60, on: today) == .evening)
-        #expect(library.next(on: today)?.time == .morning)
+        #expect(library.next(after: 0, on: today)?.time == .morning)
+        #expect(library.next(after: 17 * 60, on: today)?.time == .evening, "A missed one isn't next.")
+        #expect(library.next(after: 22 * 60, on: today) == nil)
         library.finish(.night, on: today)
         #expect(library.current(at: 23 * 60, on: today) == .night)
     }

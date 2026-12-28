@@ -112,9 +112,9 @@ public struct Library: Codable, Equatable, Sendable {
         visits.insert(Visit(day: day, time: time)).inserted
     }
 
-    /// The first check-in that isn't done today, in the order of their times.
-    public func next(on day: Day) -> CheckIn? {
-        checkIns.sorted { $0.minute < $1.minute }.first { !isDone($0.time, on: day) }
+    /// The first check-in that is still to come today and isn't done. One that was missed stays quiet.
+    public func next(after minute: Int, on day: Day) -> CheckIn? {
+        checkIns.sorted { $0.minute < $1.minute }.first { $0.minute > minute && !isDone($0.time, on: day) }
     }
 
     /// The check-in to open the app with: the latest one whose time has come, or the next one when
@@ -124,8 +124,7 @@ public struct Library: Codable, Equatable, Sendable {
         if let started = ordered.last(where: { $0.minute <= minute + 60 }), !isDone(started.time, on: day) {
             return started.time
         }
-        let later = ordered.first { $0.minute > minute && !isDone($0.time, on: day) }
-        return (later ?? ordered.last ?? .starting(.night)).time
+        return (next(after: minute, on: day) ?? ordered.last ?? .starting(.night)).time
     }
 
     // MARK: Journal

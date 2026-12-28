@@ -47,7 +47,7 @@ struct DoneView: View {
         if finished.minutes > 0, health.isSaving(.minutes), !health.denied.contains(.minutes) {
             parts.append("\(Wording.minutes(finished.minutes)) of quiet, saved to Apple Health.")
         }
-        if let next = store.library.next(on: store.today) {
+        if let next = store.library.next(after: store.minute, on: store.today) {
             parts.append("Next is \(next.time.title), at \(store.label(minute: next.minute)). If you miss it, nothing wilts.")
         } else {
             parts.append("That was the last pause today. Rest well.")
