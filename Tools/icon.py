@@ -2,15 +2,15 @@
 """Draws the app's icon in every size from Tools/icon.svg.
 
 Usage: Tools/icon.py App/Oasis/Assets.xcassets/AppIcon.appiconset
-Needs playwright with Chromium, and Pillow.
+Needs cairosvg and Pillow.
 """
 import io
 import json
 import pathlib
 import sys
 
+import cairosvg
 from PIL import Image
-from playwright.sync_api import sync_playwright
 
 # Xcode's "All Sizes". One large picture is enough for the Home Screen, but Fitness has left the icon
 # out for apps with only that one: https://developer.apple.com/forums/thread/761312
@@ -18,13 +18,8 @@ SIZES = [(20, 2), (20, 3), (29, 2), (29, 3), (38, 2), (38, 3), (40, 2), (40, 3),
          (64, 2), (64, 3), (68, 2), (76, 2), (83.5, 2)]
 
 folder = pathlib.Path(sys.argv[1])
-svg = pathlib.Path(__file__).with_name("icon.svg").read_text()
-with sync_playwright() as playwright:
-    browser = playwright.chromium.launch()
-    page = browser.new_page(viewport={"width": 1024, "height": 1024})
-    page.set_content(f"<style>* {{ margin: 0 }} svg {{ display: block; width: 1024px }}</style>{svg}")
-    large = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
-    browser.close()
+png = cairosvg.svg2png(url=str(pathlib.Path(__file__).with_name("icon.svg")), output_width=1024, output_height=1024)
+large = Image.open(io.BytesIO(png)).convert("RGB")
 
 for old in folder.glob("*.png"):
     old.unlink()
