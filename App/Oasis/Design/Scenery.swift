@@ -122,8 +122,10 @@ struct OasisScene: View {
             let theme = Theme(time), side = space.size.width / 358, ground: CGFloat = 32
             // The palm at its tallest just fits.
             let scale = min(0.6 * side, (space.size.height - ground - 8) / 312), sun = space.size.height / 206
+            // The sun and the moon stay whole in a lower picture.
+            let height = min(theme.sunHeight * sun, space.size.height - ground - theme.sunRadius * sun - 6)
             Landscape(
-                theme: theme, x: Self.columns[time.index] * side, height: theme.sunHeight * sun, radius: theme.sunRadius * sun, ground: ground
+                theme: theme, x: Self.columns[time.index] * side, height: height, radius: theme.sunRadius * sun, ground: ground
             ) {
                 ZStack(alignment: .bottomLeading) {
                     ForEach(TimeOfDay.allCases) { time in
