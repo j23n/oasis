@@ -8,7 +8,7 @@ public enum Practice: String, Codable, CodingKeyRepresentable, CaseIterable, Sen
 
     public var title: String {
         switch self {
-        case .breathe: "Breathe"
+        case .breathe: "Breathwork"
         case .scripture: "Scripture"
         case .silence: "Silence"
         case .gratitude: "Gratitude"
@@ -28,11 +28,16 @@ public enum Practice: String, Codable, CodingKeyRepresentable, CaseIterable, Sen
         }
     }
 
-    /// Shows a clock and waits for Start. The others start by themselves and never cut anyone off.
+    /// Shows a clock, and waits for Start unless the step before it flowed into it.
     public var hasClock: Bool { self == .silence || self == .guided }
+    /// Moves on by itself when its time is over. The others have something to read or write, so they
+    /// wait and never cut anyone off.
+    public var movesOn: Bool { hasClock || self == .breathe || self == .prayer }
+    /// Done with closed eyes, on a dark screen.
+    public var isCalm: Bool { hasClock || self == .breathe }
 }
 
-/// The four check-ins of a day. Each has its own tree and its own color.
+/// The four pauses of a day. The raw values are stored, so they never change. Each has its own tree and its own color.
 public enum TimeOfDay: String, Codable, CodingKeyRepresentable, CaseIterable, Sendable, Identifiable {
     case morning, midday, evening, night
 
@@ -41,12 +46,15 @@ public enum TimeOfDay: String, Codable, CodingKeyRepresentable, CaseIterable, Se
 
     public var title: String {
         switch self {
-        case .morning: "Morning"
-        case .midday: "Midday"
-        case .evening: "Evening"
-        case .night: "Night"
+        case .morning: "First Light"
+        case .midday: "Midday Pause"
+        case .evening: "Examen"
+        case .night: "Entrust"
         }
     }
+
+    /// For narrow places.
+    public var shortTitle: String { self == .midday ? "Midday" : title }
 
     public var tree: Tree {
         switch self {

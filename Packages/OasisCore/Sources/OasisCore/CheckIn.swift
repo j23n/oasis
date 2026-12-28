@@ -30,9 +30,9 @@ public struct CheckIn: Codable, Equatable, Sendable, Identifiable {
 
     public static func starting(_ time: TimeOfDay) -> CheckIn {
         switch time {
-        case .morning: CheckIn(time: time, minute: 7 * 60, steps: [.breathe, .scripture, .journaling])
+        case .morning: CheckIn(time: time, minute: 6 * 60 + 45, steps: [.breathe, .scripture, .prayer])
         case .midday: CheckIn(time: time, minute: 12 * 60 + 30, steps: [.breathe, .scripture, .silence, .gratitude])
-        case .evening: CheckIn(time: time, minute: 18 * 60, steps: [.breathe, .prayer])
+        case .evening: CheckIn(time: time, minute: 18 * 60, steps: [.breathe, .scripture, .journaling])
         case .night: CheckIn(time: time, minute: 21 * 60 + 30, steps: [.breathe, .gratitude, .silence])
         }
     }
@@ -41,7 +41,7 @@ public struct CheckIn: Codable, Equatable, Sendable, Identifiable {
     public var addable: [Practice] { Practice.allCases.filter { !steps.contains($0) } }
     public var canRemove: Bool { steps.count > 1 }
 
-    /// "Breathe, scripture, journaling"
+    /// "Breathwork, scripture, journaling"
     public var summary: String {
         steps.enumerated().map { $0.offset == 0 ? $0.element.title : $0.element.title.lowercased() }
             .joined(separator: ", ")

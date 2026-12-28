@@ -12,16 +12,25 @@ public struct Entry: Codable, Equatable, Sendable, Identifiable {
     public var text: String
     public let date: Date
     public var verse: VerseRef?
+    public var mood: Mood?
+    /// What it is about, from Apple Health.
+    public var fact: DayFact?
 
-    public init(id: UUID = UUID(), title: String, text: String, date: Date, verse: VerseRef? = nil) {
+    public init(
+        id: UUID = UUID(), title: String, text: String, date: Date, verse: VerseRef? = nil, mood: Mood? = nil,
+        fact: DayFact? = nil
+    ) {
         self.id = id
         self.title = title
         self.text = text
         self.date = date
         self.verse = verse
+        self.mood = mood
+        self.fact = fact
     }
 
-    public var isBlank: Bool { text.allSatisfy(\.isWhitespace) }
+    /// A mood is worth keeping without words.
+    public var isBlank: Bool { mood == nil && text.allSatisfy(\.isWhitespace) }
 
     /// The title, or the start of the text when it has none.
     public var name: String {
@@ -44,7 +53,7 @@ public struct PrayerFor: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// A finished check-in.
+/// A finished pause.
 public struct Visit: Codable, Hashable, Sendable {
     public let day: Day
     public let time: TimeOfDay
@@ -68,6 +77,10 @@ public struct Library: Codable, Equatable, Sendable {
     public private(set) var checkIns: [CheckIn]
     public private(set) var visits: Set<Visit> = []
     public private(set) var entries: [Entry] = []
+    /// What is being written in the journal and not finished.
+    public var draft: Entry?
+    /// How the app greets the person, if they want it to.
+    public var name = ""
     public private(set) var prayers: [PrayerFor] = []
     public private(set) var highlights: [VerseRef: Highlight] = [:]
     public private(set) var saved: Set<VerseRef> = []
@@ -176,7 +189,7 @@ public struct Library: Codable, Equatable, Sendable {
     // MARK: Storage
 
     private enum CodingKeys: String, CodingKey {
-        case version, checkIns, visits, entries, prayers, highlights, saved, learning, place, bibleTextSize, ambience, prompt
+        case version, name, checkIns, visits, entries, draft, prayers, highlights, saved, learning, place, bibleTextSize, ambience, prompt
     }
 
     public struct TooNew: Error, Equatable { public let version: Int }
@@ -189,6 +202,8 @@ public struct Library: Codable, Equatable, Sendable {
         for checkIn in try values.decodeIfPresent([CheckIn].self, forKey: .checkIns) ?? [] { update(checkIn) }
         visits = Set(try values.decodeIfPresent([Visit].self, forKey: .visits) ?? [])
         entries = try values.decodeIfPresent([Entry].self, forKey: .entries) ?? []
+        draft = try values.decodeIfPresent(Entry.self, forKey: .draft)
+        name = try values.decodeIfPresent(String.self, forKey: .name) ?? ""
         prayers = try values.decodeIfPresent([PrayerFor].self, forKey: .prayers) ?? []
         let marks = try values.decodeIfPresent([String: String].self, forKey: .highlights) ?? [:]
         for (verse, mark) in marks {
@@ -208,6 +223,8 @@ public struct Library: Codable, Equatable, Sendable {
         try values.encode(checkIns, forKey: .checkIns)
         try values.encode(visits.sorted { ($0.day, $0.time.index) < ($1.day, $1.time.index) }, forKey: .visits)
         try values.encode(entries, forKey: .entries)
+        try values.encodeIfPresent(draft, forKey: .draft)
+        if !name.isEmpty { try values.encode(name, forKey: .name) }
         try values.encode(prayers, forKey: .prayers)
         try values.encode(
             Dictionary(uniqueKeysWithValues: highlights.map { ($0.key.description, $0.value.rawValue) }), forKey: .highlights)
@@ -236,7 +253,8 @@ public struct Library: Codable, Equatable, Sendable {
     public func markdown(date: (Date) -> String) -> String {
         var parts = ["# Oasis journal"]
         for entry in entries {
-            var part = "## \(entry.name)\n\n\(date(entry.date))\n\n\(entry.text)"
+            let about = [date(entry.date), entry.mood?.title, entry.fact?.title].compactMap(\.self)
+            var part = "## \(entry.name)\n\n\(about.joined(separator: " · "))\n\n\(entry.text)"
             if let verse = entry.verse, let text = Bible.text(Passage(verse)) { part += "\n\n> \(text)\n> \(Bible.name(verse))" }
             parts.append(part)
         }

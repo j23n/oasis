@@ -96,6 +96,7 @@ public enum Content {
     ]
 
     static let prompts = [
+        "Where did you notice grace today?", "What are you carrying that you could set down?",
         "What made you glad today?", "What do you want to carry into tomorrow?", "Who are you thankful for, and why?",
         "Where did you feel most at home today?", "What are you learning slowly?", "What did you notice outside?",
         "What would you like to say to God today?", "What are you hoping for?", "When did you laugh?",

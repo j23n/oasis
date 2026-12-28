@@ -23,36 +23,42 @@ public struct LearningVerse: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// A verse with some of its words hidden: a few at first, then every other one, then all.
+/// A verse with some of its words hidden, in four levels.
 public struct HiddenWords: Equatable, Sendable {
-    public static let all = 3
+    public enum Level: Int, CaseIterable, Sendable, Identifiable {
+        case read, hints, almost, recall
+        public var id: Self { self }
+
+        public var title: String {
+            switch self {
+            case .read: "Read"
+            case .hints: "Hints"
+            case .almost: "Almost"
+            case .recall: "Recall"
+            }
+        }
+
+        public var next: Level? { Level(rawValue: rawValue + 1) }
+    }
 
     public let words: [String]
-    public private(set) var level = 1
+    /// Another level hides the words again that were shown.
+    public var level: Level { didSet { shown = [] } }
     private var shown: Set<Int> = []
 
-    public init(_ text: String) { words = text.split(separator: " ").map(String.init) }
+    public init(_ text: String, level: Level = .read) {
+        words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        self.level = level
+    }
 
     public func hides(_ index: Int) -> Bool {
         guard !shown.contains(index) else { return false }
         return switch level {
-        case 0: false
-        case 1: index % 4 == 2
-        case 2: index % 4 == 2 || index % 2 == 0
-        default: true
+        case .read: false
+        case .hints: index % 4 == 3 || (words.count < 4 && index == words.count - 1)
+        case .almost: index % 2 == 1
+        case .recall: true
         }
-    }
-
-    public var canHideMore: Bool { level < Self.all }
-
-    public mutating func hideMore() {
-        level = min(level + 1, Self.all)
-        shown = []
-    }
-
-    public mutating func showAll() {
-        level = 0
-        shown = []
     }
 
     public mutating func show(_ index: Int) { shown.insert(index) }

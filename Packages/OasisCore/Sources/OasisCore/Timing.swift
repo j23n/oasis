@@ -108,10 +108,15 @@ public struct Session: Equatable, Sendable {
         return CheckIn.length(after: minutes, longer: longer)
     }
 
-    public mutating func advance(at now: Date) {
+    /// The time of a step that moves on by itself is over.
+    public func isReadyToMoveOn(at now: Date) -> Bool { step.movesOn && clock.isRunning && clock.isOver(at: now) }
+
+    /// Goes to the next step. When the last one flowed into it, a step with a clock starts as well, so
+    /// that nobody has to open their eyes.
+    public mutating func advance(at now: Date, flowing: Bool = false) {
         guard !isLast else { return }
         index += 1
         clock = StepClock(minutes: lengths[index])
-        if !step.hasClock { clock.start(at: now) }
+        if flowing || !step.hasClock { clock.start(at: now) }
     }
 }

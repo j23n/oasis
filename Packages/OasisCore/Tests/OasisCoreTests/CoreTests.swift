@@ -97,6 +97,19 @@ var today: Day { Day(now, in: calendar) }
         session.advance(at: now)
         #expect(session.step == .gratitude)
     }
+
+    @Test func timedStepsMoveOnAndTheOthersWait() {
+        let checkIn = CheckIn(time: .night, minute: 0, steps: [.breathe, .silence, .gratitude])
+        var session = Session(checkIn: checkIn, now: now)
+        #expect(!session.isReadyToMoveOn(at: now + 59))
+        #expect(session.isReadyToMoveOn(at: now + 60))
+        session.advance(at: now + 60, flowing: true)
+        #expect(session.step == .silence && session.clock.isRunning)
+        session.clock.pause(at: now + 70)
+        #expect(!session.isReadyToMoveOn(at: now + 9000))
+        session.advance(at: now + 9000, flowing: true)
+        #expect(!session.isReadyToMoveOn(at: now + 99_000))
+    }
 }
 
 @Suite struct DayTests {
@@ -204,8 +217,8 @@ var today: Day { Day(now, in: calendar) }
         night.reminds = false
         library.update(night)
         let reminders = Reminder.all(for: library.checkIns)
-        #expect(reminders.map(\.hour) == [7, 12, 18])
-        #expect(reminders[1].body == "Breathe, scripture, silence, gratitude. 7 minutes, whenever you're ready.")
+        #expect(reminders.map(\.hour) == [6, 12, 18])
+        #expect(reminders[1].body == "Breathwork, scripture, silence, gratitude. 7 minutes, whenever you're ready.")
     }
 
     @Test func exportsText() {
@@ -220,14 +233,15 @@ var today: Day { Day(now, in: calendar) }
     @Test func hidesMoreAndMoreWords() {
         var words = HiddenWords("The LORD is my shepherd; I shall not want.")
         let hidden = { (words: HiddenWords) in words.words.indices.filter(words.hides).count }
-        #expect(hidden(words) == 2)
-        words.show(2)
-        #expect(hidden(words) == 1)
-        words.hideMore()
-        #expect(hidden(words) == 5)
-        words.hideMore()
-        #expect(hidden(words) == 9 && !words.canHideMore)
-        words.showAll()
         #expect(hidden(words) == 0)
+        words.level = .hints
+        #expect(hidden(words) == 2)
+        words.show(3)
+        #expect(hidden(words) == 1)
+        words.level = .almost
+        #expect(hidden(words) == 4)
+        words.level = .recall
+        #expect(hidden(words) == 9 && words.level.next == nil)
+        #expect(HiddenWords("Jesus wept.", level: .hints).hides(1))
     }
 }
