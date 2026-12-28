@@ -14,25 +14,24 @@ struct RootView: View {
                 ProblemView(problem: problem)
             } else if let run = app.run {
                 RunView(model: run) { app.endRun(isDone: $0) }
-                    .environment(\.theme, Theme(run.look))
                     .id(run.id)
                     .transition(.opacity)
             } else if let finished = app.finished {
-                DoneView(time: finished.time)
-                    .environment(\.theme, Theme(finished.time))
-                    .transition(.opacity)
+                DoneView(finished: finished).transition(.opacity)
+            } else if app.isWelcoming {
+                WelcomeView().transition(.opacity)
             } else {
                 tabs.transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.35), value: app.run?.id)
-        .animation(.easeInOut(duration: 0.35), value: app.finished)
-        .environment(\.theme, Theme(app.time))
+        .animation(.easeInOut(duration: 0.35), value: app.finished?.time)
+        .animation(.easeInOut(duration: 0.35), value: app.isWelcoming)
         .page()
+        // The clock and the battery are light on the dark steps.
+        .preferredColorScheme(app.run?.step.isCalm == true ? .dark : .light)
         .sheet(item: $app.sheet) { sheet in
-            content(of: sheet)
-                .environment(\.theme, Theme(app.time))
-                .page()
+            content(of: sheet).page().preferredColorScheme(.light)
         }
         .task(id: phase) {
             switch phase {
@@ -50,65 +49,72 @@ struct RootView: View {
     }
 
     private var tabs: some View {
-        VStack(spacing: 0) {
-            Group {
-                switch app.tab {
-                case .oasis: HomeView()
-                case .practices: PracticesView()
-                case .bible: BibleView()
-                case .journal: JournalView()
-                }
+        Group {
+            switch app.tab {
+            case .today: HomeView()
+            case .bible: BibleView()
+            case .journal: JournalView()
+            case .memorize: MemorizeView()
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if app.tab != .oasis { Rule(isHorizon: true) }
-            TabBar()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !app.isWriting { TabBar() } }
     }
 
     @ViewBuilder private func content(of sheet: AppModel.Sheet) -> some View {
         switch sheet {
-        case .edit(let time): EditCheckInView(time: time).environment(\.theme, Theme(time))
+        case .edit(let time): EditCheckInView(time: time)
         case .entry(let entry): EntryView(entry: entry)
+        case .mood(let place): MoodView(place: place)
         case .settings: SettingsView()
+        case .health: HealthView()
         case .books: BookPicker()
-        case .search:
-            #if DEBUG
-            SearchView(query: Demo.query)
-            #else
-            SearchView()
-            #endif
+        case .search: SearchView(query: Demo.query)
         case .kept: KeptVersesView()
         }
     }
 }
 
+/// Floats over the screen, which fades out under it.
 struct TabBar: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(AppModel.Tab.allCases) { tab in
                 let isOpen = tab == app.tab
                 Button { app.tab = tab } label: {
-                    VStack(spacing: 8) {
-                        Circle().fill(isOpen ? theme.accent : .clear).frame(width: 7, height: 7)
-                        Text(tab.title).font(.plain(15, isOpen ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.icon).font(.system(size: 18)).frame(height: 22)
+                        Text(tab.title).font(.plain(13, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .contentShape(.rect)
+                    .foregroundStyle(isOpen ? Color(0x38492F) : .soft)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background { if isOpen { Capsule(style: .circular).fill(Color.tint) } }
+                    .contentShape(.capsule)
                 }
                 .buttonStyle(Pressed())
                 .accessibilityAddTraits(isOpen ? .isSelected : [])
-                .accessibilityShowsLargeContentViewer { Text(tab.title) }
+                .accessibilityShowsLargeContentViewer { Label(tab.title, systemImage: tab.icon) }
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .padding(6)
+        .card(34)
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 2)
+        .background {
+            LinearGradient(colors: [paper.opacity(0), paper.opacity(0.94), paper], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.5))
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
     }
+
+    /// The journal's page is white down to the edge.
+    private var paper: Color { app.tab == .journal && app.isOnWhite ? .white : Color(0xF1EADD) }
 }
 
 /// Shown when the file with everything in it can't be read.
@@ -119,14 +125,14 @@ struct ProblemView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Spacer()
-            Title(title)
+            Title(title).foregroundStyle(Color.forest)
             Explanation(text)
             Spacer()
-            if problem != .tooNew { PillButton(title: "Try again") { store.load() } }
+            if problem != .tooNew { MainButton(title: "Try again") { store.load() } }
             if problem == .damaged { LinkButton(title: "Keep the file and start fresh") { store.startFresh() } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.margin)
+        .padding(24)
     }
 
     private var title: String {
@@ -140,7 +146,7 @@ struct ProblemView: View {
     private var text: String {
         switch problem {
         case .tooNew: "A newer version of the app saved your oasis. Nothing was changed."
-        case .damaged: "The file with your check-ins and journal is damaged. Nothing was deleted."
+        case .damaged: "The file with your pauses and journal is damaged. Nothing was deleted."
         case .closed: "iOS didn’t open the file yet. Unlock your phone and try again."
         }
     }

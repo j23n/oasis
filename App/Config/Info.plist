@@ -4,8 +4,10 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Your journal can start with your day, such as a walk or how you slept. Oasis keeps only what you add to an entry, on this iPhone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Saves the time of your check-ins as mindful minutes.</string>
+	<string>Saves the time of your pauses as mindful minutes, and your mood when you choose one.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>OasisDisplay-Regular.ttf</string>

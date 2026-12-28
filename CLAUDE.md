@@ -17,18 +17,20 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 | `Packages/OasisCore` | Everything that isn't a screen, without Apple-only frameworks, so that it is tested on Linux as well |
 | `App/Oasis/Design` | Every color, font and distance (`Theme`), the controls, the trees and the sky |
 | `App/Oasis/Services` | The store, reminders, Apple Health, sound and voice, and the Bible away from the main actor |
-| `App/Oasis/Run` | A check-in while it runs: `RunModel` keeps the time, `Steps` has a screen for each practice |
+| `App/Oasis/Run` | A pause while it runs: `RunModel` keeps the time, `Steps` has a screen for each practice |
 | `App/Oasis/Screens`, `Bible`, `Journal` | The other screens |
 | `Tools` | Scripts that made the Bible text, the fonts and the sounds |
 
 ## Rules
 
 - **It never scolds.** No streaks, no counts of missed days, nothing that wilts. Texts are warm, short and hopeful, and leave room for people who doubt.
-- **White screens, one strong color for each time of day,** one filled button on a screen. Serif for what is read, sans serif for the rest.
-- Nobody is cut off: steps without a clock say "No rush" when their time is over.
+- **Cream paper, white cards, forest green,** with one filled button on a screen. The time of day changes only the sky over the oasis. Steps with closed eyes are dark green. Serif for what is read, sans serif for the rest.
+- Breathwork, silence, guided meditation and prayer move on by themselves when their time is over. Steps with something to read or write wait, and nobody is cut off while typing.
+- A step vibrates at its start and end, always. Only the breaths have a switch.
 - The words of the Bible always come from the Bible text, never from `Content.swift`. Lines that a guide speaks may quote it.
-- The app asks for notifications and for Apple Health only after a finished check-in or in the settings, once.
-- Apple Health gets only time that was really spent (`QuietTime`), and nothing is read from it.
+- The app asks for notifications and for saving to Apple Health only after a finished pause or in the settings, once. It asks to read the day only in the journal.
+- Apple Health gets only time that was really spent (`QuietTime`) and moods that someone chose. What is read there is shown in the journal and not kept, except for the one fact that someone adds to an entry. It never goes into a log.
+- In the code a pause is a `CheckIn`, and its names are only in `TimeOfDay`. The stored names never change.
 - `LibraryFile` never writes over a file that it couldn't read. A change to the file has to open what earlier versions wrote ([docs/storage.md](docs/storage.md)).
 
 ## Commands

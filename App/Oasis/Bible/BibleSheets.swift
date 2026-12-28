@@ -72,7 +72,7 @@ struct SearchView: View {
                     .submitLabel(.search)
                     .focused($isFocused)
                     .frame(minHeight: 48)
-                Rule(isHorizon: true)
+                Rule()
             }
             LazyVStack(alignment: .leading, spacing: 0) {
                 if let place = BibleSearch.place(query) {
@@ -143,10 +143,10 @@ struct KeptVersesView: View {
                     ForEach(library.learning.sorted { $0.due < $1.due }) { item in
                         VerseRow(ref: item.ref, text: text(item.ref), note: item.due <= store.today ? "Ready to practice" : nil)
                             .contextMenu {
-                                Button("Practice", systemImage: "brain") { app.practice(.learn, verse: item.ref) }
+                                Button("Practice", systemImage: "circle.circle") { app.memorize(item.ref) }
                                 Button("Stop learning", systemImage: "xmark") { store.change { $0.stopLearning(item.ref) } }
                             }
-                            .accessibilityAction(named: "Practice") { app.practice(.learn, verse: item.ref) }
+                            .accessibilityAction(named: "Practice") { app.memorize(item.ref) }
                             .accessibilityAction(named: "Stop learning") { store.change { $0.stopLearning(item.ref) } }
                     }
                 }

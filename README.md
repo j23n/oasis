@@ -1,17 +1,18 @@
 # Oasis
 
-A calm check-in app for iPhone, with a Christian twist. Four times a day it offers a few quiet minutes, and each finished check-in grows a tree in your oasis. If you miss one, nothing wilts.
+A calm app for iPhone, with a Christian twist. Four times a day it offers a pause of a few quiet minutes, and each finished pause grows a tree in your oasis. If you miss one, nothing wilts.
 
 **Status:** version 0.1, new and not on the App Store. You build it yourself.
 
 ## What it does
 
-- **Four check-ins a day,** each with its own tree: an almond tree in the morning, a palm at midday, a pomegranate in the evening and a cedar at night. You choose the time, the steps, their order and how long each one takes.
-- **Eight practices,** in a check-in or on their own: breath, scripture, silence, gratitude, journaling, prayer, learning a verse by heart and guided meditation.
-- **The whole Bible** (Berean Standard Bible) without a connection: search, highlight in four colors, save, share and learn by heart.
-- **A journal** with prompts, and a list of the people you pray for.
+- **Four pauses a day,** each with its own tree: First Light (an almond tree), Midday Pause (a palm), Examen (a pomegranate) and Entrust (a cedar). You choose the time, the steps, their order and how long each one takes.
+- **Eight practices,** in a pause or on their own: breathwork, scripture, silence, gratitude, journaling, prayer, learning a verse by heart and guided meditation. Timed ones move on by themselves, so that you can keep your eyes closed, and the phone vibrates at the start, the end and, if you like, with each breath.
+- **The whole Bible** (Berean Standard Bible) without a connection: search, highlight in four colors, save, share and learn by heart in four levels.
+- **A journal** with prompts, your mood if you like, and a list of the people you pray for.
+- **Your day in the journal:** a walk, your sleep, time in daylight or a mood from Apple Health can become a question to write about. You choose what Oasis may read. It looks when you open the journal, and keeps only what you add to an entry.
 - **Reminders** at the times you chose, if you want them.
-- **Mindful minutes** in Apple Health, if you want them. Oasis only writes there and never reads.
+- **Apple Health,** if you want it: Oasis saves mindful minutes and your mood there.
 - **Voice or text:** the voice is one from your iPhone. The stream, the rain and the bell are made by a script in this repository.
 
 There is no account, no tracking and no server. What you write is in one encrypted file on your iPhone, and you can export it in the app's settings.
@@ -45,7 +46,7 @@ make test-app      # taps through the app in the simulator
 make screenshots   # a picture of every screen, with made-up data
 ```
 
-`Packages/OasisCore` holds everything that isn't a screen: check-ins, trees, the Bible, the journal and the file. `App/Oasis` holds the screens and what talks to iOS. [docs/storage.md](docs/storage.md) describes the file and [docs/bible.md](docs/bible.md) the Bible text.
+`Packages/OasisCore` holds everything that isn't a screen: pauses, trees, moods, the Bible, the journal and the file. `App/Oasis` holds the screens and what talks to iOS. [docs/storage.md](docs/storage.md) describes the file and [docs/bible.md](docs/bible.md) the Bible text.
 
 ## License
 

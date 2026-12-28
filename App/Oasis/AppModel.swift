@@ -52,6 +52,8 @@ final class AppModel {
     var tab = Tab.today
     /// The keyboard is open, so the tab bar makes room.
     var isWriting = false
+    /// The journal shows its white page, and not the list of entries.
+    var isOnWhite = true
     /// The first start shows what Oasis is.
     private(set) var isWelcoming: Bool
     var sheet: Sheet?
@@ -59,6 +61,8 @@ final class AppModel {
     var time: TimeOfDay
     private(set) var run: RunModel?
     private(set) var finished: Finished?
+    /// The verse that is open to learn by heart.
+    var memorizing: VerseRef?
     /// The verse that the Bible goes to next.
     var target: VerseRef?
 
@@ -153,19 +157,35 @@ final class AppModel {
 
     // MARK: The journal
 
+    /// What is being written, or an empty page with the next question.
+    var draft: OasisCore.Entry {
+        get { store.library.draft ?? OasisCore.Entry(title: Content.prompt(store.library.prompt), text: "", date: store.now) }
+        set { store.change { $0.draft = newValue } }
+    }
+
     /// Starts an entry about a verse. What was being written before is kept as an entry of its own.
     func write(about verse: VerseRef) {
         store.change { library in
             library.finishDraft(at: store.now)
-            library.draft = Entry(title: "On \(Bible.name(verse))", text: "", date: store.now, verse: verse)
+            library.draft = OasisCore.Entry(title: "On \(Bible.name(verse))", text: "", date: store.now, verse: verse)
         }
         sheet = nil
         tab = .journal
+        isOnWhite = true
+    }
+
+    /// Keeps the page as an entry, and turns to the next question.
+    func saveDraft() {
+        store.change { library in
+            let isPrompt = library.draft?.title == Content.prompt(library.prompt)
+            if library.finishDraft(at: store.now), isPrompt { library.prompt += 1 }
+        }
+        store.saveNow()
     }
 
     func set(_ mood: Mood, for place: MoodFor) {
         switch place {
-        case .draft: store.change { $0.draft?.mood = mood }
+        case .draft: draft.mood = mood
         case .pause:
             guard var finished else { return }
             finished.mood = mood
@@ -174,7 +194,7 @@ final class AppModel {
                     entry.mood = mood
                     library.save(entry)
                 } else {
-                    let entry = Entry(title: "After \(finished.time.title)", text: "", date: store.now, mood: mood)
+                    let entry = OasisCore.Entry(title: "After \(finished.time.title)", text: "", date: store.now, mood: mood)
                     library.save(entry)
                     finished.entry = entry.id
                 }
@@ -200,6 +220,12 @@ final class AppModel {
         tab = .bible
     }
 
+    func memorize(_ verse: VerseRef) {
+        sheet = nil
+        memorizing = verse
+        tab = .memorize
+    }
+
     func open(reminder time: TimeOfDay) {
         guard run == nil else { return }
         finished = nil
@@ -210,13 +236,16 @@ final class AppModel {
 
     // MARK: Offers, each made once and only after a pause
 
-    enum Offer: String { case reminders, health }
+    enum Offer: String { case reminders, health, day }
 
     var offer: Offer? {
         if reminders.permission == .unknown, !settings.bool(forKey: "offered.reminders") { return .reminders }
         if health.isAvailable, !health.isSaving(.minutes), !settings.bool(forKey: "offered.health") { return .health }
         return nil
     }
+
+    /// The journal may ask once if it can look at the day.
+    var asksForDay: Bool { health.isAvailable && health.reading.isEmpty && !settings.bool(forKey: "offered.day") }
 
     func settle(_ offer: Offer) { settings.set(true, forKey: "offered.\(offer.rawValue)") }
 }

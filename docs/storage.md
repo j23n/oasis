@@ -6,8 +6,10 @@ Everything is in one file, `library.json`, in the app's Application Support fold
 | --- | --- |
 | `version` | 1. An app that finds a higher number changes nothing and asks to be updated. |
 | `checkIns` | For each time of day: `minute` after midnight, `steps` in order, `minutes` for steps whose length was changed, `reminds`, `speaks` |
-| `visits` | Finished check-ins, as `day` ("2026-12-27") and `time` |
-| `entries` | The journal: `id`, `title`, `text`, `date`, and `verse` if there is one |
+| `name` | How the app greets the person, if they gave one |
+| `visits` | Finished pauses, as `day` ("2026-12-27") and `time` |
+| `entries` | The journal: `id`, `title`, `text`, `date`, and if there are any `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
+| `draft` | What is being written in the journal, like an entry |
 | `prayers` | Names to pray for, and if the prayer was `answered` |
 | `highlights` | A color (`joy`, `peace`, `growth`, `love`) for each verse, such as `"PSA.23.3": "peace"` |
 | `saved` | Saved verses |
@@ -19,4 +21,4 @@ Verses are written as book, chapter and verse, with the book codes of USFM.
 
 A file that can't be read is never written over. The app says so and offers to keep it, as `library-damaged-<time>.json`, and to start with a new one.
 
-If Apple Health is on, and which offers were made, is in UserDefaults, because it belongs to this iPhone.
+What Apple Health may give and get, which offers were made and if breaths vibrate is in UserDefaults, because it belongs to this iPhone.

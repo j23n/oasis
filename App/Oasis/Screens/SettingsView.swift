@@ -11,12 +11,13 @@ struct SheetPage<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top) {
-                    Title(title)
+                    Title(title, size: 32).foregroundStyle(Color.forest)
                     Spacer()
-                    IconButton(icon: "xmark", label: "Close") { dismiss() }.padding(.trailing, -13)
+                    RoundButton(icon: "xmark", label: "Close") { dismiss() }
                 }
+                .padding(.leading, 6)
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -32,53 +33,77 @@ struct SettingsView: View {
     @Environment(OasisStore.self) private var store
     @Environment(Reminders.self) private var reminders
     @Environment(HealthLog.self) private var health
-    @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
     @State private var showsLicenses = false
+    @State private var showsHealth = false
 
     var body: some View {
         SheetPage(title: "Settings") {
             VStack(alignment: .leading, spacing: 0) {
-                Rule()
+                nameRow
                 if health.isAvailable { healthRow }
                 remindersRow
                 voiceRow
             }
-            VStack(alignment: .leading, spacing: 10) {
-                SmallHeading("Take your words with you")
-                Explanation("Your journal as text for any app, or everything as a file.")
+            .padding(.horizontal, 18)
+            .padding(.vertical, 2)
+            .card()
+            section("Take your words with you", "Your journal as text for any app, or everything as a file.") {
                 Flow(spacing: 26) {
                     share("Journal", Export(name: "Oasis journal.md", type: .plainText, data: journal))
                     share("Everything", Export(name: "Oasis.json", type: .json, data: everything))
                 }
             }
-            VStack(alignment: .leading, spacing: 10) {
-                SmallHeading("About")
-                Explanation("""
-                    Oasis has no account, no ads and no tracking. What you write stays on this iPhone and in its backups. \
-                    The Bible is the \(Bible.translation), which is in the public domain.
-                    """)
-                LinkButton(title: "Licenses") { showsLicenses = true }
-            }
+            section("About", """
+                Oasis has no account, no ads and no tracking. What you write stays on this iPhone and in its backups. \
+                The Bible is the \(Bible.translation), which is in the public domain.
+                """) { LinkButton(title: "Licenses") { showsLicenses = true } }
         }
         .sheet(isPresented: $showsLicenses) { LicensesView().page() }
+        .sheet(isPresented: $showsHealth) { HealthView().page() }
         .task { await reminders.refresh() }
+    }
+
+    private func section(_ title: String, _ text: String, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SmallHeading(title)
+            Explanation(text)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+        .padding(.bottom, 6)
+        .card()
+    }
+
+    private var nameRow: some View {
+        row {
+            HStack(spacing: 12) {
+                Text("Your name").font(.plain(17, .medium)).accessibilityHidden(true)
+                TextField(
+                    "Your name", text: Binding { store.library.name } set: { name in store.change { $0.name = name } },
+                    prompt: Text("If you like").foregroundStyle(Color(0x6B6552)))
+                    .font(.plain(17))
+                    .textContentType(.givenName)
+                    .multilineTextAlignment(.trailing)
+                    .submitLabel(.done)
+                    .frame(minHeight: Theme.touch)
+            }
+        }
     }
 
     private var healthRow: some View {
         row {
-            Toggle(isOn: Binding { health.isOn } set: { on in
-                app.settle(.health)
-                if on { Task { await health.turnOn() } } else { health.turnOff() }
-            }) {
-                explained(
-                    "Mindful minutes",
-                    health.isDenied
-                        ? "Apple Health doesn’t let Oasis save them. Allow it in the Health app, under Sharing › Apps."
-                        : "Saves the time of your check-ins to Apple Health. Oasis never reads anything there.")
+            Button { showsHealth = true } label: {
+                HStack {
+                    explained("Apple Health", "What your journal may read, and what Oasis saves.")
+                    Spacer(minLength: 12)
+                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.soft)
+                }
+                .contentShape(.rect)
             }
-            .tint(theme.accent)
-            .padding(.trailing, 2)
+            .buttonStyle(Pressed())
         }
     }
 
@@ -104,7 +129,7 @@ struct SettingsView: View {
     }
 
     private var voiceRow: some View {
-        row {
+        row(isLast: true) {
             explained(
                 "Voice",
                 SoundPlayer.hasGoodVoice
@@ -113,24 +138,24 @@ struct SettingsView: View {
         }
     }
 
-    private func row(@ViewBuilder _ content: () -> some View) -> some View {
+    private func row(isLast: Bool = false, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(spacing: 0) {
-            content().frame(maxWidth: .infinity, minHeight: 58, alignment: .leading).padding(.vertical, 10)
-            Rule()
+            content().frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).padding(.vertical, 8)
+            if !isLast { Rule() }
         }
     }
 
     private func explained(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.plain(17, .medium))
-            Text(text).font(.plain(15)).lineSpacing(2)
+            Text(text).font(.plain(15)).lineSpacing(2).foregroundStyle(Color.soft).multilineTextAlignment(.leading)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
     private func share(_ title: String, _ export: Export) -> some View {
         ShareLink(item: export, preview: SharePreview(export.name)) {
-            Text(title).font(.plain(17, .medium)).underline().frame(minHeight: Theme.touch).contentShape(.rect)
+            Text(title).font(.plain(15, .semibold)).foregroundStyle(Color.sageDeep).frame(minHeight: Theme.touch).contentShape(.rect)
         }
         .buttonStyle(Pressed())
         .accessibilityLabel("Export \(title.lowercased())")

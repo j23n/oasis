@@ -22,7 +22,6 @@ struct BibleView: View {
                 Color.clear
             }
             if let picked {
-                Rule(isHorizon: true)
                 VerseActions(verse: picked) { self.picked = nil }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -46,41 +45,44 @@ struct BibleView: View {
     }
 
     private var bar: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) {
-                Text("BSB").font(.plain(15, .medium)).accessibilityLabel(Bible.translation)
-                Spacer()
-                IconButton(icon: "magnifyingglass", label: "Search the Bible") { app.sheet = .search }
-                IconButton(icon: "bookmark", label: "Kept verses") { app.sheet = .kept }
-                Button { store.change { $0.bibleTextSize = ($0.bibleTextSize + 1) % 3 } } label: {
-                    Text("Aa").font(.display(23)).frame(width: Theme.touch, height: Theme.touch).contentShape(.rect)
-                }
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .buttonStyle(Pressed())
-                .accessibilityLabel("Text size")
-                .accessibilityValue("\(store.library.bibleTextSize + 1) of 3")
-            }
-            .padding(.trailing, -13)
+        HStack(spacing: 0) {
             Button { app.sheet = .books } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(Bible.book(place.book)?.chapterName ?? place.book) \(place.chapter)")
-                        .font(.display(52)).tracking(-1.1).lineLimit(1).minimumScaleFactor(0.5)
-                    Image(systemName: "chevron.down").font(.system(size: 17, weight: .light))
+                        .font(.display(34)).tracking(-0.5).lineLimit(1).minimumScaleFactor(0.5)
+                    Image(systemName: "chevron.down").font(.system(size: 15, weight: .medium))
                 }
+                .foregroundStyle(Color.forest)
+                .frame(minHeight: Theme.touch)
                 .contentShape(.rect)
             }
             .buttonStyle(Pressed())
             .accessibilityHint("Chooses a book and a chapter")
             .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            Group {
+                Button { store.change { $0.bibleTextSize = ($0.bibleTextSize + 1) % 3 } } label: {
+                    Text("Aa").font(.display(21)).frame(width: Theme.touch, height: Theme.touch).contentShape(.rect)
+                }
+                .buttonStyle(Pressed())
+                .accessibilityLabel("Text size")
+                .accessibilityValue("\(store.library.bibleTextSize + 1) of 3")
+                IconButton(icon: "bookmark", label: "Kept verses") { app.sheet = .kept }
+            }
+            .foregroundStyle(Color.soft)
+            RoundButton(icon: "magnifyingglass", label: "Search the Bible") { app.sheet = .search }.padding(.leading, 4)
         }
-        .padding(.horizontal, Theme.margin)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.leading, 22)
+        .padding(.trailing, Theme.margin)
         .padding(.top, 6)
-        .padding(.bottom, 8)
+        .padding(.bottom, 10)
     }
 }
 
 /// One chapter, a verse at a time.
 private struct ChapterView: View {
+    @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
     let chapter: Chapter
     let place: VerseRef
@@ -88,7 +90,7 @@ private struct ChapterView: View {
     let target: VerseRef?
     let go: (String, Int) -> Void
 
-    private var size: CGFloat { [21, 26, 32][min(max(store.library.bibleTextSize, 0), 2)] }
+    private var size: CGFloat { [20, 25, 31][min(max(store.library.bibleTextSize, 0), 2)] }
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -97,19 +99,24 @@ private struct ChapterView: View {
                     ForEach(Array(chapter.blocks.enumerated()), id: \.offset) { _, block in
                         switch block {
                         case .heading(let text):
-                            Text(text).font(.plain(15, .medium)).padding(.top, 20).padding(.bottom, 6)
+                            Text(text).font(.plain(15, .semibold)).foregroundStyle(Color.forest).padding(.top, 14).padding(.bottom, 4).padding(.trailing, 12)
                                 .accessibilityAddTraits(.isHeader)
                         case .title(let text):
-                            Text(text).font(.plain(15)).padding(.bottom, 6)
+                            Text(text).font(.plain(15)).foregroundStyle(Color.soft).padding(.bottom, 6).padding(.trailing, 12)
                         case .verse(let verse):
                             row(verse).id(verse.id)
                         }
                     }
-                    around
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 18)
+                .padding(.trailing, 6)
+                .padding(.vertical, 12)
+                .card()
                 .padding(.horizontal, Theme.margin)
-                .padding(.bottom, 24)
+                around
+                saved
+                Text("\(Bible.translation), offline").font(.plain(14)).foregroundStyle(Color.soft).padding(.vertical, 16)
             }
             .onAppear { if place.verse > 1 { scroll.scrollTo("\(place.verse)", anchor: .center) } }
             .onChange(of: target) { _, target in
@@ -121,16 +128,65 @@ private struct ChapterView: View {
     private func row(_ verse: Verse) -> some View {
         let ref = VerseRef(place.book, chapter.number, verse.number), isPicked = picked == ref
         let mark = store.library.highlights[ref]
-        return Button { picked = isPicked ? nil : ref } label: {
-            VerseText(verse: verse, size: size, mark: mark, isPicked: isPicked)
-                .frame(maxWidth: .infinity, minHeight: Theme.touch, alignment: .leading)
-                .contentShape(.rect)
+        let isSaved = store.library.saved.contains(ref)
+        return HStack(alignment: .top, spacing: 2) {
+            Button { picked = isPicked ? nil : ref } label: {
+                VerseText(verse: verse, size: size, mark: mark, isPicked: isPicked)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: Theme.touch, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Verse \(verse.number). \(verse.plain)")
+            .accessibilityValue(mark.map { "Highlighted, \($0.title)" } ?? "")
+            .accessibilityAddTraits(isPicked ? .isSelected : [])
+            .accessibilityHint("Highlight, memorize or write about it")
+            if verse.continues {
+                Color.clear.frame(width: Theme.touch, height: 1)
+            } else {
+                IconButton(icon: isSaved ? "bookmark.fill" : "bookmark", label: "Save verse \(verse.number)", size: 16) {
+                    store.change { $0.toggleSaved(ref) }
+                }
+                .foregroundStyle(isSaved ? Color.gold : Color(0x857E69))
+                .accessibilityAddTraits(isSaved ? .isSelected : [])
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Verse \(verse.number). \(verse.plain)")
-        .accessibilityValue(mark.map { "Highlighted, \($0.title)" } ?? "")
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
-        .accessibilityHint("Highlight, save or learn it")
+    }
+
+    /// The last few, on dark green, with a way to all of them.
+    @ViewBuilder private var saved: some View {
+        let verses = store.library.saved.sorted()
+        if !verses.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Saved passages").font(.plain(15, .semibold)).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    LinkButton(title: "See all", color: .blush) { app.sheet = .kept }
+                }
+                ForEach(verses.prefix(3), id: \.self) { verse in
+                    Button { app.open(verse) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Bible.name(verse)).font(.plain(15, .semibold))
+                            Text(Bible.text(Passage(verse)) ?? "").font(.plain(15)).foregroundStyle(Color.onForest).lineLimit(3)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(.white.opacity(0.1), in: .rect(cornerRadius: 16))
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(Pressed())
+                }
+            }
+            .foregroundStyle(Color.cream)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 20)
+            .background(Color.forest, in: .rect(cornerRadius: Theme.corner))
+            .padding(.horizontal, Theme.margin)
+            .padding(.top, 14)
+        }
     }
 
     @ViewBuilder private var around: some View {
@@ -140,7 +196,8 @@ private struct ChapterView: View {
             Spacer()
             if chapter.number < last { step(to: chapter.number + 1, icon: "arrow.right") }
         }
-        .padding(.top, 20)
+        .padding(.horizontal, 22)
+        .padding(.top, 14)
     }
 
     private func step(to number: Int, icon: String) -> some View {
@@ -151,7 +208,8 @@ private struct ChapterView: View {
                 Text(name)
                 if number > chapter.number { Image(systemName: icon) }
             }
-            .font(.plain(17, .medium))
+            .font(.plain(16, .semibold))
+            .foregroundStyle(Color.sageDeep)
             .frame(minHeight: 48)
             .contentShape(.rect)
         }
@@ -166,10 +224,10 @@ private struct VerseActions: View {
     let close: () -> Void
 
     var body: some View {
-        let text = Bible.text(Passage(verse)) ?? "", isSaved = store.library.saved.contains(verse)
+        let text = Bible.text(Passage(verse)) ?? ""
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 0) {
-                Text("Verse \(verse.verse)").font(.display(26)).accessibilityAddTraits(.isHeader)
+                Text("Verse \(verse.verse)").font(.display(24)).foregroundStyle(Color.forest).accessibilityAddTraits(.isHeader)
                 Spacer()
                 ShareLink(item: "\(text)\n\(Bible.name(verse)), \(Bible.translation)") { Icon(name: "square.and.arrow.up") }
                     .accessibilityLabel("Share verse")
@@ -197,26 +255,18 @@ private struct VerseActions: View {
             .accessibilityLabel("Highlight")
             Rule()
             Flow(spacing: 24) {
-                action(isSaved ? "Saved" : "Save") { store.change { $0.toggleSaved(verse) } }
-                    .accessibilityAddTraits(isSaved ? .isSelected : [])
-                action("Learn by heart") {
+                LinkButton(title: "Memorize") {
                     let today = store.today
                     store.change { $0.learn(verse, today: today) }
-                    app.practice(.learn, verse: verse)
+                    app.memorize(verse)
                 }
-                action("Write about it") {
-                    app.sheet = .entry(OasisCore.Entry(title: "On \(Bible.name(verse))", text: "", date: store.now, verse: verse))
-                }
+                LinkButton(title: "Write about it") { app.write(about: verse) }
             }
         }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
+        .card()
         .padding(.horizontal, Theme.margin)
-        .padding(.vertical, 12)
-    }
-
-    private func action(_ title: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            Text(title).font(.plain(17, .medium)).frame(minHeight: 48).contentShape(.rect)
-        }
-        .buttonStyle(Pressed())
+        .padding(.top, 8)
     }
 }

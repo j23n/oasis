@@ -9,9 +9,9 @@ enum Demo {
         guard arguments.bool(forKey: "demo") else { return nil }
         let show = arguments.string(forKey: "show") ?? "midday"
         let hour = switch show {
-        case "first-day", "morning", "gratitude", "journaling": 7
-        case "evening", "prayer": 18
-        case "night", "guided": 21
+        case "first-day", "morning", "gratitude", "prayer": 7
+        case "evening", "journaling": 18
+        case "night", "guided", "finished-night": 21
         default: 12
         }
         var calendar = Calendar(identifier: .gregorian)
@@ -23,17 +23,29 @@ enum Demo {
         let settings = UserDefaults(suiteName: "demo") ?? .standard
         settings.removePersistentDomain(forName: "demo")
         if show != "finished-offer" { settings.set(true, forKey: "offered.reminders") }
+        if show != "finished-offer" { for item in HealthLog.Saving.allCases { settings.set(true, forKey: item.rawValue) } }
+        if show != "journal-ask" {
+            settings.set(["movement", "daylight", "sleep", "mood"], forKey: "readsFromHealth")
+        }
+        if !show.hasPrefix("welcome") { settings.set(true, forKey: "welcomed") }
         let app = AppModel(
-            store: store, reminders: Reminders(isDemo: true), health: HealthLog(settings: settings, isDemo: true),
+            store: store, reminders: Reminders(isDemo: true), health: HealthLog(settings: settings, isDemo: true, demo: facts),
             settings: settings, sound: SoundPlayer(isSilent: true))
         open(show, in: app)
         return app
     }
 
+    private static let facts: [DayFact] = [
+        .movement("walk", minutes: 38, at: "11:10 AM"), .daylight(minutes: 52), .sleep(minutes: 430),
+        .mood(Mood(2), at: "9:20 AM"),
+    ].compactMap(\.self)
+
     private static func library(_ show: String, today: Date, calendar: Calendar) -> Library {
         var library = Library()
-        guard show != "first-day", show != "journal-empty" else { return library }
+        guard show != "first-day", !show.hasPrefix("welcome") else { return library }
+        library.name = "Anna"
         let day = Day(today, in: calendar)
+        if show == "breathe-silence" { library.update(CheckIn(time: .midday, minute: 750, steps: [.breathe, .silence], minutes: [.silence: 1])) }
         for (time, count) in [(TimeOfDay.morning, 34), (.midday, 48), (.evening, 30), (.night, 41)] {
             for back in 1...count { library.finish(time, on: day.adding(-back, in: calendar)) }
             if time.index < library.current(at: calendar.component(.hour, from: today) * 60 + 40, on: day).index {
@@ -46,14 +58,24 @@ enum Demo {
             ("Everyone at one table", "Loud, late, and I would not change a thing. We ran out of chairs, so the children ate on the stairs and told us stories from up there.", 0),
         ] {
             let date = day.adding(-back - 1, in: calendar).date(in: calendar)
-            library.save(OasisCore.Entry(title: title, text: text, date: date))
+            library.save(OasisCore.Entry(
+                title: title, text: text, date: date, mood: back == 2 ? nil : Mood(2, words: [back == 0 ? .joyful : .grateful]),
+                fact: back == 2 ? .sleep(minutes: 440) : nil))
+        }
+        if show == "journal-walk", let walk = facts.first {
+            library.draft = OasisCore.Entry(
+                title: walk.question, text: "The river path was empty and the light was low and gold. I said the verse out loud at the bridge, and laughed at myself.",
+                date: today, mood: Mood(2, words: [.grateful]), fact: walk)
         }
         for name in ["Ruth", "Dad", "Our street"] { library.pray(for: name) }
         if let ruth = library.prayers.first { library.toggleAnswered(ruth) }
         library.mark(VerseRef("PSA", 23, 3), .peace)
         library.mark(VerseRef("PSA", 23, 6), .joy)
         library.toggleSaved(VerseRef("ROM", 8, 38))
-        library.learn(VerseRef("PSA", 23, 1), today: day)
+        library.toggleSaved(VerseRef("PSA", 23, 2))
+        library.learn(VerseRef("PSA", 46, 10), today: day)
+        library.practiced(VerseRef("PSA", 23, 1), remembered: true, on: day.adding(-1, in: calendar), in: calendar)
+        library.practiced(VerseRef("PSA", 23, 1), remembered: true, on: day, in: calendar)
         return library
     }
 
@@ -69,27 +91,41 @@ enum Demo {
         case "prayer": app.practice(.prayer)
         case "learn": app.practice(.learn)
         case "guided": app.practice(.guided)
-        case "finished", "finished-offer":
-            app.begin(.midday)
+        case "finished", "finished-offer", "finished-night":
+            app.begin(show == "finished-night" ? .night : .midday)
             app.endRun(isDone: true)
-        case "practices": app.tab = .practices
+        case "mood", "mood-words", "mood-causes": (app.tab, app.sheet) = (.journal, .mood(.draft))
+        case "memorize": app.tab = .memorize
         case "bible": app.tab = .bible
         case "bible-long": app.open(VerseRef("ROM", 8, 28))
         case "books": (app.tab, app.sheet) = (.bible, .books)
         case "search": (app.tab, app.sheet) = (.bible, .search)
         case "kept": (app.tab, app.sheet) = (.bible, .kept)
-        case "journal", "journal-empty": app.tab = .journal
+        case "journal", "journal-day", "journal-ask", "journal-walk": app.tab = .journal
+        case "entries":
+            app.tab = .journal
+            app.isOnWhite = false
         case "entry":
             app.tab = .journal
             app.sheet = app.store.library.entries.first.map { .entry($0) }
-        case "settings": (app.tab, app.sheet) = (.practices, .settings)
+        case "settings": app.sheet = .settings
+        case "health": app.sheet = .health
         default: break
         }
     }
 
+    private static var show: String { UserDefaults.standard.string(forKey: "show") ?? "" }
+
     /// What the search starts with in the pictures.
-    static var query: String {
-        UserDefaults.standard.string(forKey: "show") == "search" ? "quiet waters" : ""
-    }
+    static var query: String { show == "search" ? "quiet waters" : "" }
+    static var showsDay: Bool { show == "journal-day" || show == "journal-ask" }
+    static var moodStep: Int { show == "mood-words" ? 1 : show == "mood-causes" ? 2 : 0 }
+    /// "welcome" to "welcome-4"
+    static var welcomePage: Int { show.hasPrefix("welcome-") ? (Int(show.suffix(1)) ?? 1) - 1 : 0 }
+}
+#else
+/// Where the screens start in the app itself.
+enum Demo {
+    static let query = "", showsDay = false, moodStep = 0, welcomePage = 0
 }
 #endif

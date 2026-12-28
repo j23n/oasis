@@ -1,26 +1,250 @@
 import OasisCore
 import SwiftUI
 
+/// A page to write on, and everything that was written.
 struct JournalView: View {
+    private enum Side: String, CaseIterable, Identifiable {
+        case write, entries
+        var id: Self { self }
+    }
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if !app.isWriting {
+                HStack {
+                    Title("Journal").lineLimit(1).foregroundStyle(Color.forest)
+                    Spacer(minLength: 12)
+                    Segments(
+                        label: "View", values: Side.allCases, title: { $0.rawValue.capitalized },
+                        choice: Binding { app.isOnWhite ? .write : .entries } set: { app.isOnWhite = $0 == .write })
+                        .frame(width: 184)
+                }
+                .padding(.leading, 22)
+                .padding(.trailing, Theme.margin)
+                .padding(.top, 6)
+            }
+            if app.isOnWhite { WritingPage() } else { EntriesView() }
+        }
+        .animation(.easeInOut(duration: 0.2), value: app.isWriting)
+        .onDisappear { app.isWriting = false }
+    }
+}
+
+/// The question and room to write come first. The day from Apple Health folds away under it.
+private struct WritingPage: View {
+    @Environment(AppModel.self) private var app
+    @Environment(HealthLog.self) private var health
+    @Environment(\.scenePhase) private var phase
+    @State private var showsDay = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        @Bindable var app = app
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                Title(app.draft.title, size: 27).foregroundStyle(Color.forest).frame(maxWidth: .infinity, alignment: .leading)
+                RoundButton(icon: "chevron.right", label: "Another question", look: .flat, action: another)
+            }
+            .padding(.leading, 24)
+            .padding(.trailing, Theme.margin)
+            Editor(label: "Your entry", text: $app.draft.text, isFocused: $isFocused)
+                .padding(.horizontal, 24)
+                .frame(minHeight: 60)
+            VStack(spacing: 10) {
+                if let fact = app.draft.fact {
+                    attachment(fact.title, fact.kind.icon, "Take it out of this entry", remove: dropFact)
+                }
+                if let verse = app.draft.verse {
+                    attachment(Bible.name(verse), "book.closed", "Remove the verse") { app.draft.verse = nil }
+                }
+                dock
+            }
+            .padding(.horizontal, Theme.margin)
+            if !isFocused, app.asksForDay || !health.reading.isEmpty { day }
+        }
+        .padding(.top, 20)
+        .padding(.bottom, isFocused ? 10 : 0)
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
+                .fill(.white)
+                .ignoresSafeArea(.container, edges: .bottom)
+                .shadow(color: Color.forest.opacity(0.07), radius: 12, y: -6)
+        }
+        .onChange(of: isFocused) { app.isWriting = isFocused }
+        .task(id: phase) { if phase == .active { await health.look() } }
+        .onAppear { if Demo.showsDay { showsDay = true } }
+    }
+
+    private func another() {
+        if app.draft.fact != nil { return dropFact() }
+        app.store.change { $0.prompt += 1 }
+        if app.store.library.draft != nil { app.draft.title = Content.prompt(app.store.library.prompt) }
+    }
+
+    /// Its question goes with it.
+    private func dropFact() {
+        app.draft.fact = nil
+        app.draft.title = Content.prompt(app.store.library.prompt)
+    }
+
+    private func attachment(_ title: String, _ icon: String, _ label: String, remove: @escaping () -> Void) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: icon).font(.system(size: 16)).foregroundStyle(Color.sageDeep).accessibilityHidden(true)
+            Text(title).font(.plain(15))
+            Spacer()
+            IconButton(icon: "xmark", label: label, size: 13, action: remove).foregroundStyle(Color.soft)
+        }
+        .padding(.leading, 14)
+        .background(Color.cream, in: .rect(cornerRadius: 16))
+    }
+
+    private var dock: some View {
+        HStack(spacing: 10) {
+            Button { app.sheet = .mood(.draft) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "face.smiling").font(.system(size: 18))
+                    Text(app.draft.mood?.title ?? "Mood").font(.plain(16, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .foregroundStyle(Color.sageDeep)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                .background(Color.cream, in: Capsule(style: .circular))
+                .contentShape(.capsule)
+            }
+            .buttonStyle(Pressed())
+            .accessibilityLabel(app.draft.mood.map { "Mood, \($0.title)" } ?? "Mood")
+            if isFocused {
+                RoundButton(icon: "keyboard.chevron.compact.down", label: "Close the keyboard", look: .flat) { isFocused = false }
+            }
+            MainButton(title: "Save", fills: false) {
+                isFocused = false
+                app.saveDraft()
+                app.isOnWhite = false
+            }
+            .disabled(app.draft.isBlank)
+            .opacity(app.draft.isBlank ? 0.45 : 1)
+        }
+    }
+
+    // MARK: From your day
+
+    private var day: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rule()
+            Button { withAnimation(.easeInOut(duration: 0.25)) { showsDay.toggle() } } label: {
+                HStack(spacing: 8) {
+                    Text("From your day").font(.plain(15, .semibold)).foregroundStyle(Color.forest)
+                    if !health.facts.isEmpty { Text("\(health.facts.count) to write about").font(.plain(15)) }
+                    Spacer()
+                    Image(systemName: showsDay ? "chevron.down" : "chevron.up").font(.system(size: 14, weight: .medium))
+                }
+                .foregroundStyle(Color.soft)
+                .padding(.horizontal, 24)
+                .frame(minHeight: 48)
+                .contentShape(.rect)
+            }
+            .buttonStyle(Pressed())
+            .accessibilityValue(showsDay ? "Open" : "Closed")
+            if showsDay { if app.asksForDay { ask } else { facts } }
+        }
+    }
+
+    private var ask: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Explanation("A walk, your sleep or time in the sun can turn into a question to write about. You choose what Oasis may read from Apple Health.")
+            Flow(spacing: 26) {
+                LinkButton(title: "Choose what to read") {
+                    app.settle(.day)
+                    Task { await health.set(Set(DayFact.Kind.allCases)) }
+                }
+                LinkButton(title: "Not now", color: .soft) { app.settle(.day) }
+            }
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var facts: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                ForEach(health.facts) { fact in card(fact) }
+                Button { app.sheet = .health } label: {
+                    VStack(alignment: .leading) {
+                        Image(systemName: "heart").font(.system(size: 19))
+                        Spacer(minLength: 8)
+                        Text(health.facts.isEmpty ? "Nothing yet today. Choose what to read" : "Choose what to read")
+                            .font(.plain(15, .semibold)).multilineTextAlignment(.leading)
+                    }
+                    .foregroundStyle(Color.sageDeep)
+                    .padding(14)
+                    .frame(width: health.facts.isEmpty ? 210 : 132, alignment: .leading)
+                    .frame(minHeight: 96)
+                    .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Color.rule) }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(Pressed())
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 4)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func card(_ fact: DayFact) -> some View {
+        let isOn = app.draft.fact == fact
+        return Button {
+            if isOn { return dropFact() }
+            app.draft.fact = fact
+            app.draft.title = fact.question
+            withAnimation(.easeInOut(duration: 0.25)) { showsDay = false }
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Image(systemName: fact.kind.icon).font(.system(size: 18))
+                    Spacer()
+                    Image(systemName: isOn ? "checkmark" : "plus").font(.system(size: 14, weight: .medium))
+                }
+                Spacer(minLength: 8)
+                Text(fact.title).font(.plain(15, .semibold))
+                Text(fact.detail).font(.plain(14))
+            }
+            .multilineTextAlignment(.leading)
+            .foregroundStyle(isOn ? Color.white : .ink)
+            .padding(14)
+            .frame(width: 154, alignment: .leading)
+            .frame(minHeight: 96, maxHeight: .infinity)
+            .background(isOn ? Color.sageDeep : .cream, in: .rect(cornerRadius: 20))
+            .contentShape(.rect)
+        }
+        .buttonStyle(Pressed())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+        .accessibilityHint("Asks a question about it")
+    }
+}
+
+private struct EntriesView: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
     @State private var isAdding = false
     @State private var name = ""
 
-    private var prompt: String { Content.prompt(store.library.prompt) }
-
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                question
-                Rule(isHorizon: true)
-                VStack(alignment: .leading, spacing: 26) {
-                    prayers
-                    entries
+            LazyVStack(alignment: .leading, spacing: 12) {
+                prayers
+                if store.library.entries.isEmpty {
+                    Explanation("What you write is kept here, and only on this iPhone.").padding(6)
                 }
-                .padding(.horizontal, Theme.margin)
-                .padding(.vertical, 22)
+                ForEach(store.library.entries) { entry in
+                    Button { app.sheet = .entry(entry) } label: { row(entry) }.buttonStyle(Pressed())
+                }
             }
+            .padding(.horizontal, Theme.margin)
+            .padding(.top, 4)
+            .padding(.bottom, 16)
         }
         .alert("Who are you praying for?", isPresented: $isAdding) {
             TextField("Name", text: $name)
@@ -29,29 +253,27 @@ struct JournalView: View {
         }
     }
 
-    private var question: some View {
-        VStack(alignment: .leading, spacing: 20) {
+    private func row(_ entry: OasisCore.Entry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Journal").font(.plain(17, .medium))
-                Spacer()
-                IconButton(icon: "plus", label: "New entry") { write("") }.padding(.trailing, -13)
+                Text(store.label(day: entry.date) + ", " + entry.date.formatted(date: .omitted, time: .shortened))
+                    .font(.plain(14)).foregroundStyle(Color.soft)
+                Spacer(minLength: 8)
+                if let mood = entry.mood { Tag(title: mood.title, isMood: true) }
             }
-            Title(prompt, size: 48).frame(minHeight: 104, alignment: .topLeading)
-            Flow(spacing: 24, lineSpacing: 8) {
-                PillButton(title: "Write", fills: false) { write(prompt) }
-                LinkButton(title: "Another prompt") {
-                    withAnimation(.easeInOut(duration: 0.2)) { store.change { $0.prompt += 1 } }
-                }
-                .frame(minHeight: 56)
+            .frame(minHeight: 28)
+            Text(entry.name).font(.display(23)).foregroundStyle(Color.forest)
+            if !entry.text.isEmpty { Text(entry.text).font(.plain(16)).lineSpacing(3).lineLimit(2) }
+            if let fact = entry.fact {
+                Label(fact.title, systemImage: fact.kind.icon).font(.plain(14)).foregroundStyle(Color.sageDeep)
             }
         }
-        .padding(.horizontal, Theme.margin)
-        .padding(.top, 6)
-        .padding(.bottom, 26)
-    }
-
-    private func write(_ title: String) {
-        app.sheet = .entry(OasisCore.Entry(title: title, text: "", date: store.now))
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .contentShape(.rect)
+        .card()
     }
 
     private var prayers: some View {
@@ -63,18 +285,20 @@ struct JournalView: View {
                     name = ""
                     isAdding = true
                 }
-                .padding(.trailing, -13)
+                .padding(.trailing, -10)
             }
-            .frame(height: 24)
-            Flow(spacing: 22) {
+            Flow(spacing: 8, lineSpacing: 8) {
                 ForEach(store.library.prayers) { prayer in
                     Button { store.change { $0.toggleAnswered(prayer) } } label: {
                         HStack(spacing: 6) {
-                            Text(prayer.name).font(.display(24))
-                            if prayer.answered { Image(systemName: "checkmark").font(.system(size: 14, weight: .light)) }
+                            if prayer.answered { Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)) }
+                            Text(prayer.name).font(.plain(16, .medium))
                         }
-                        .frame(minHeight: 48)
-                        .contentShape(.rect)
+                        .foregroundStyle(prayer.answered ? Color.sageDeep : .ink)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: Theme.touch)
+                        .background(prayer.answered ? Color.tint : .cream, in: Capsule(style: .circular))
+                        .contentShape(.capsule)
                     }
                     .buttonStyle(Pressed())
                     .accessibilityValue(prayer.answered ? "Answered" : "")
@@ -83,36 +307,11 @@ struct JournalView: View {
                 }
             }
             Text(store.library.prayers.isEmpty ? "Add the people you’d like to pray for." : "Tap a name when a prayer is answered.")
-                .font(.plain(15))
+                .font(.plain(14)).foregroundStyle(Color.soft).padding(.top, 6)
         }
-    }
-
-    private var entries: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SmallHeading("Entries").padding(.bottom, 8)
-            Rule()
-            if store.library.entries.isEmpty {
-                Text("What you write is kept here, and only on this iPhone.").font(.plain(15)).padding(.top, 12)
-            }
-            LazyVStack(spacing: 0) {
-                ForEach(store.library.entries) { entry in
-                    Button { app.sheet = .entry(entry) } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(entry.name).font(.display(23)).multilineTextAlignment(.leading)
-                                Spacer(minLength: 0)
-                                Text(store.label(day: entry.date)).font(.plain(14)).fixedSize()
-                            }
-                            Text(entry.text).font(.plain(16)).lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 14)
-                        .contentShape(.rect)
-                        .overlay(alignment: .bottom) { Rule() }
-                    }
-                    .buttonStyle(Pressed())
-                }
-            }
-        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
+        .card()
     }
 }
