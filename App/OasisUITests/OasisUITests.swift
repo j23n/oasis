@@ -169,6 +169,43 @@ final class OasisUITests: XCTestCase {
         see("The walk home")
     }
 
+    /// Contrast findings that are wrong, by screen and label. Each was measured in the pixels of the
+    /// audit's own picture of the element: text on background, and their ratio. At least 4.5 is needed.
+    private static let goodContrast: [String: Set<String>] = [
+        // The card with the verse is behind the tab bar, so the audit sees the bar. By its colors in the code
+        // the card has at least 4.9.
+        "midday": [
+            "Verse for today",
+            "“Be still and know that I am God; I will be exalted among the nations, I will be exalted over the earth.”",
+        ],
+        "night": [
+            "Verse for today",
+            "If I say, “Surely the darkness will hide me, and the light become night around me”— even the darkness is not dark to You, but the night shines like the day, for darkness is as light to You.",
+        ],
+        // 29271F on F2EEE2: 12.9
+        "scripture": ["What happens when you stop for a moment?"],
+        // 29271F on F6F2E9: 13.4. iOS puts a narrow space before PM.
+        "finished": ["Next is Examen, at 6:00\u{202F}PM. If you miss it, nothing wilts."],
+        // 2E3D2B on FFFFFF: 11.5
+        "journal": ["Write"],
+        "journal-day": ["Write"],
+        // 2E3D2B on E0E0D3: 8.7
+        "entries": ["Write"],
+        // 5D5745 on F0EADD: 6.0
+        "mood": ["Also saved to Apple Health."],
+        // The same, and 5D5745 on F4EFE5: 6.3
+        "mood-words": ["Also saved to Apple Health.", "Choose as many as you like."],
+        // 5D5745 on F7F3EA: 6.5, and 2E3D2B on DCDBCB: 8.3 for the other three
+        "memorize": ["Hide the words, keep the Word.", "Hints", "Almost", "Recall"],
+        // 2E3D2B on F7F3EB: 10.4, and 29271F on F6F2E9: 13.4
+        "health": [
+            "Your day, for your journal",
+            "Oasis looks at today only when you open the journal, and keeps only what you add to an entry. Everything stays on this iPhone.",
+        ],
+        // 29271F on F2EDE1: 12.8
+        "welcome": ["A quiet place in your day. Four gentle pauses, rooted in scripture, prayer and stillness."],
+    ]
+
     /// Checks labels, sizes of buttons and contrast on each main screen.
     func testIsAccessible() throws {
         // One run lists everything that it finds.
@@ -181,7 +218,9 @@ final class OasisUITests: XCTestCase {
             demo(screen)
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 5))
             try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .trait, .contrast]) { issue in
-                XCTContext.runActivity(named: "\(screen): \(issue.compactDescription) \(issue.element?.label ?? "")") { _ in }
+                let label = issue.element?.label ?? ""
+                if issue.auditType == .contrast, Self.goodContrast[screen]?.contains(label) == true { return true }
+                XCTContext.runActivity(named: "\(screen): \(issue.compactDescription) \(label)") { _ in }
                 return false
             }
         }
