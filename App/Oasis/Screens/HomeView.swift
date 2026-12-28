@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -14,7 +15,8 @@ struct HomeView: View {
                 OasisScene(
                     time: app.time,
                     visits: Dictionary(uniqueKeysWithValues: TimeOfDay.allCases.map { ($0, store.library.visits(to: $0)) }))
-                    .frame(height: 206)
+                    // Lower with large text, so that the button to begin stays in view.
+                    .frame(height: typeSize.isAccessibilitySize ? 120 : 206)
                     .clipShape(.rect(cornerRadius: Theme.corner))
                     .animation(reduceMotion ? nil : .smooth(duration: 0.8), value: app.time)
                 day
