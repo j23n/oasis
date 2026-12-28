@@ -94,12 +94,12 @@ final class HealthLog {
 
     // MARK: Saving
 
-    func save(_ stretches: [DateInterval]) async {
-        guard isSaving(.minutes), !stretches.isEmpty else { return }
-        await save("Mindful minutes", stretches.map {
-            HKCategorySample(
-                type: HKCategoryType(.mindfulSession), value: HKCategoryValue.notApplicable.rawValue, start: $0.start, end: $0.end)
-        })
+    /// One entry for a whole session.
+    func save(_ session: DateInterval) async {
+        guard isSaving(.minutes) else { return }
+        await save("Mindful minutes", [HKCategorySample(
+            type: HKCategoryType(.mindfulSession), value: HKCategoryValue.notApplicable.rawValue,
+            start: session.start, end: session.end)])
     }
 
     func save(_ mood: Mood, at date: Date) async {

@@ -29,8 +29,11 @@ public struct QuietTime: Equatable, Sendable {
         }
     }
 
-    /// What to save: nothing when it was only a glance.
-    public var toSave: [DateInterval] {
-        stretches.reduce(0) { $0 + $1.duration } < Self.shortest ? [] : stretches
+    /// What to save: one entry for the whole session, or nothing when it was only a glance. It starts
+    /// with the session and is as long as the time that counts, so a break shortens it.
+    public var toSave: DateInterval? {
+        let time = stretches.reduce(0) { $0 + $1.duration }
+        guard let first = stretches.first, time >= Self.shortest else { return nil }
+        return DateInterval(start: first.start, duration: time)
     }
 }

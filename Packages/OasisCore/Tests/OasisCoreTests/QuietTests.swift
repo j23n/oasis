@@ -12,17 +12,17 @@ import Testing
         quiet.stop(at: at(60))
         quiet.start(at: at(60))
         quiet.stop(at: at(180))
-        #expect(quiet.toSave == [DateInterval(start: at(0), end: at(180))])
+        #expect(quiet.toSave == DateInterval(start: at(0), end: at(180)))
     }
 
-    @Test func leavesOutPauses() {
+    @Test func savesOneEntryWithoutTheBreaks() {
         var quiet = QuietTime()
         quiet.start(at: at(0))
         quiet.stop(at: at(60))
         quiet.stop(at: at(200))
         quiet.start(at: at(300))
         quiet.stop(at: at(360))
-        #expect(quiet.toSave.map(\.duration) == [60, 60])
+        #expect(quiet.toSave == DateInterval(start: at(0), end: at(120)))
         #expect(!quiet.isCounting)
     }
 
@@ -30,18 +30,18 @@ import Testing
         var glance = QuietTime()
         glance.start(at: at(0))
         glance.stop(at: at(12))
-        #expect(glance.toSave.isEmpty)
+        #expect(glance.toSave == nil)
         var forgotten = QuietTime()
         forgotten.start(at: at(0))
         forgotten.stop(at: at(9000))
-        #expect(forgotten.toSave.map(\.duration) == [1800])
+        #expect(forgotten.toSave?.duration == 1800)
     }
 
     @Test func survivesAClockThatGoesBack() {
         var quiet = QuietTime()
         quiet.start(at: at(100))
         quiet.stop(at: at(40))
-        #expect(quiet.toSave.isEmpty)
+        #expect(quiet.toSave == nil)
     }
 }
 

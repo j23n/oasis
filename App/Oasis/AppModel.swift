@@ -72,7 +72,7 @@ final class AppModel {
     @ObservationIgnored let reader = BibleReader()
     @ObservationIgnored let settings: UserDefaults
     @ObservationIgnored private let sound: SoundPlayer
-    @ObservationIgnored private var lastQuiet: [DateInterval] = []
+    @ObservationIgnored private var lastQuiet: DateInterval?
 
     init(store: OasisStore, reminders: Reminders, health: HealthLog, settings: UserDefaults, sound: SoundPlayer) {
         self.store = store
@@ -136,7 +136,7 @@ final class AppModel {
         }
         lastQuiet = run.end()
         if let time = finished?.time {
-            finished = Finished(time: time, minutes: DayFact.minutes(of: lastQuiet), entry: finished?.entry)
+            finished = Finished(time: time, minutes: DayFact.minutes(of: lastQuiet.map { [$0] } ?? []), entry: finished?.entry)
         }
         self.run = nil
         saveQuiet()
@@ -144,10 +144,9 @@ final class AppModel {
 
     /// Adds the last pause to Apple Health, once, if that is on.
     func saveQuiet() {
-        guard health.isSaving(.minutes) else { return }
-        let stretches = lastQuiet
-        lastQuiet = []
-        Task { await health.save(stretches) }
+        guard health.isSaving(.minutes), let session = lastQuiet else { return }
+        lastQuiet = nil
+        Task { await health.save(session) }
     }
 
     func closeFinished() {

@@ -129,7 +129,7 @@ final class RunModel: Identifiable {
     }
 
     /// Ends the check-in, early or not, and says when it was, for Apple Health.
-    func end() -> [DateInterval] {
+    func end() -> DateInterval? {
         now = store.now
         quiet.stop(at: now)
         sound.stop()
