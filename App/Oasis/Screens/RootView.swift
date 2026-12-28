@@ -75,7 +75,7 @@ struct RootView: View {
     }
 }
 
-/// Floats over the screen, which fades out under it.
+/// Floats over the screen, which fades out behind it.
 struct TabBar: View {
     @Environment(AppModel.self) private var app
 
@@ -105,7 +105,7 @@ struct TabBar: View {
         .padding(.top, 14)
         .padding(.bottom, 2)
         .background {
-            LinearGradient(colors: [paper.opacity(0), paper.opacity(0.94), paper], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.5))
+            LinearGradient(colors: [paper.opacity(0), paper.opacity(0.94), paper], startPoint: UnitPoint(x: 0.5, y: 0.25), endPoint: UnitPoint(x: 0.5, y: 0.75))
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }

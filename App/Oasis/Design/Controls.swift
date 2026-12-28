@@ -8,15 +8,17 @@ struct MainButton: View {
     var fills = true
     let action: () -> Void
 
+    @Environment(\.isEnabled) private var isEnabled
+
     var body: some View {
         Button(action: action) {
             Text(title)
                 .font(.plain(17, .semibold))
-                .foregroundStyle(isCalm ? Color.forest : .cream)
+                .foregroundStyle(!isEnabled ? Color.soft : isCalm ? .forest : .cream)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
                 .frame(maxWidth: fills ? .infinity : nil, minHeight: 54)
-                .background(isCalm ? Color.blush : .forest, in: Capsule(style: .circular))
+                .background(!isEnabled ? Color.tint : isCalm ? .blush : .forest, in: Capsule(style: .circular))
                 .contentShape(.capsule)
         }
         .buttonStyle(Pressed())

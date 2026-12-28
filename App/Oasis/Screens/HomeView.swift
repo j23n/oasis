@@ -77,6 +77,7 @@ struct HomeView: View {
                 Text(store.label(minute: pause.minute)).font(.plain(15)).foregroundStyle(Color.soft)
             }
             .padding(.horizontal, 16)
+            .padding(.vertical, 6)
             .frame(minHeight: 54)
             .contentShape(.rect)
         }
@@ -149,7 +150,7 @@ struct StepIcons: View {
 
     var body: some View {
         if steps.count > 4 || typeSize >= .xxLarge {
-            ScrollView(.horizontal) { HStack(alignment: .top, spacing: 6) { ForEach(steps) { cell($0).frame(minWidth: 84) } } }
+            ScrollView(.horizontal) { HStack(alignment: .top, spacing: 14) { ForEach(steps) { cell($0).frame(minWidth: 84) } } }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         } else {

@@ -6,6 +6,7 @@ struct EditCheckInView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(OasisStore.self) private var store
     @Environment(Reminders.self) private var reminders
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State var time: TimeOfDay
 
     private var pause: CheckIn { store.library.checkIn(time) }
@@ -81,37 +82,51 @@ struct EditCheckInView: View {
         .card()
     }
 
+    /// Large text gets the whole width, with the buttons under it.
     private func row(_ step: Practice) -> some View {
-        HStack(spacing: 8) {
-            Tile(icon: step.icon, color: step.color)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(step.title).font(.plain(16, .semibold))
-                Text("\(pause.length(of: step)) min").font(.plain(14)).monospacedDigit().foregroundStyle(Color.soft)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            HStack(spacing: 8) {
+                label(step)
+                Spacer(minLength: 0)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement()
-            .accessibilityLabel("\(step.title) lasts \(Wording.minutes(pause.length(of: step)))")
-            Spacer(minLength: 0)
-            HStack(spacing: 0) {
-                IconButton(icon: "minus", label: "Shorter \(step.title)", size: 15) { change { $0.change(step, longer: false) } }
-                    .disabled(!pause.canChange(step, longer: false))
-                IconButton(icon: "plus", label: "Longer \(step.title)", size: 15) { change { $0.change(step, longer: true) } }
-                    .disabled(!pause.canChange(step, longer: true))
-                Group {
-                    if step != pause.steps.first {
-                        IconButton(icon: "arrow.up", label: "Move \(step.title) up", size: 15) { change { $0.moveUp(step) } }
-                    } else {
-                        Color.clear.frame(width: Theme.touch, height: 1)
-                    }
-                    if pause.canRemove {
-                        IconButton(icon: "xmark", label: "Remove \(step.title)", size: 14) { change { $0.remove(step) } }
-                    }
-                }
-                .foregroundStyle(Color.soft)
-            }
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            buttons(step)
         }
+        .padding(.vertical, 4)
         .frame(minHeight: 62)
+    }
+
+    @ViewBuilder private func label(_ step: Practice) -> some View {
+        Tile(icon: step.icon, color: step.color)
+        VStack(alignment: .leading, spacing: 1) {
+            Text(step.title).font(.plain(16, .semibold))
+            Text("\(pause.length(of: step)) min").font(.plain(14)).monospacedDigit().foregroundStyle(Color.soft)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement()
+        .accessibilityLabel("\(step.title) lasts \(Wording.minutes(pause.length(of: step)))")
+    }
+
+    private func buttons(_ step: Practice) -> some View {
+        HStack(spacing: 0) {
+            IconButton(icon: "minus", label: "Shorter \(step.title)", size: 15) { change { $0.change(step, longer: false) } }
+                .disabled(!pause.canChange(step, longer: false))
+            IconButton(icon: "plus", label: "Longer \(step.title)", size: 15) { change { $0.change(step, longer: true) } }
+                .disabled(!pause.canChange(step, longer: true))
+            Group {
+                if step != pause.steps.first {
+                    IconButton(icon: "arrow.up", label: "Move \(step.title) up", size: 15) { change { $0.moveUp(step) } }
+                } else {
+                    Color.clear.frame(width: Theme.touch, height: 1)
+                }
+                if pause.canRemove {
+                    IconButton(icon: "xmark", label: "Remove \(step.title)", size: 14) { change { $0.remove(step) } }
+                }
+            }
+            .foregroundStyle(Color.soft)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     @ViewBuilder private var more: some View {

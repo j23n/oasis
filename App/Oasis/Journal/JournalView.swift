@@ -37,6 +37,7 @@ private struct WritingPage: View {
     @Environment(AppModel.self) private var app
     @Environment(HealthLog.self) private var health
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showsDay = false
     @FocusState private var isFocused: Bool
 
@@ -124,7 +125,6 @@ private struct WritingPage: View {
                 app.isOnWhite = false
             }
             .disabled(app.draft.isBlank)
-            .opacity(app.draft.isBlank ? 0.45 : 1)
         }
     }
 
@@ -135,8 +135,10 @@ private struct WritingPage: View {
             Rule()
             Button { withAnimation(.easeInOut(duration: 0.25)) { showsDay.toggle() } } label: {
                 HStack(spacing: 8) {
-                    Text("From your day").font(.plain(15, .semibold)).foregroundStyle(Color.forest)
-                    if !health.facts.isEmpty { Text("\(health.facts.count) to write about").font(.plain(15)) }
+                    Text("From your day").font(.plain(15, .semibold)).lineLimit(1).foregroundStyle(Color.forest)
+                    if !health.facts.isEmpty, !app.asksForDay, !typeSize.isAccessibilitySize {
+                        Text("\(health.facts.count) to write about").font(.plain(15)).lineLimit(1)
+                    }
                     Spacer()
                     Image(systemName: showsDay ? "chevron.down" : "chevron.up").font(.system(size: 14, weight: .medium))
                 }
@@ -147,13 +149,23 @@ private struct WritingPage: View {
             }
             .buttonStyle(Pressed())
             .accessibilityValue(showsDay ? "Open" : "Closed")
-            if showsDay { if app.asksForDay { ask } else { facts } }
+            if showsDay {
+                if app.asksForDay {
+                    // Large text scrolls, so that the page keeps its place.
+                    ViewThatFits(in: .vertical) {
+                        ask
+                        ScrollView { ask }
+                    }
+                } else {
+                    facts
+                }
+            }
         }
     }
 
     private var ask: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Explanation("A walk, your sleep or time in the sun can turn into a question to write about. You choose what Oasis may read from Apple Health.")
+            Explanation("A walk or a good night’s sleep can become a question to write about. You choose what Oasis reads from Apple Health.")
             Flow(spacing: 26) {
                 LinkButton(title: "Choose what to read") {
                     app.settle(.day)

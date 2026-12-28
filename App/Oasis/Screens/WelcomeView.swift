@@ -5,6 +5,7 @@ import SwiftUI
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var page = Demo.welcomePage
 
     private static let words = [
@@ -32,7 +33,7 @@ struct WelcomeView: View {
                     .frame(minHeight: 160, alignment: .top)
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 50)
+                .padding(.top, typeSize.isAccessibilitySize ? 8 : 50)
                 .id(page)
                 .transition(.opacity)
             }
@@ -75,16 +76,18 @@ struct WelcomeView: View {
                         Text(store.label(minute: pause.minute)).font(.plain(15)).foregroundStyle(Color.soft)
                     }
                     .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
                     .frame(minHeight: 62)
                     .card(20)
                     .accessibilityElement(children: .combine)
                 }
             }
         case 2:
+            let columns = typeSize.isAccessibilitySize ? 1 : 2
             VStack(spacing: 12) {
-                ForEach(Array(stride(from: 0, to: Practice.allCases.count, by: 2)), id: \.self) { first in
+                ForEach(Array(stride(from: 0, to: Practice.allCases.count, by: columns)), id: \.self) { first in
                     HStack(spacing: 12) {
-                        ForEach(Practice.allCases[first..<first + 2]) { practice in
+                        ForEach(Practice.allCases[first..<first + columns]) { practice in
                             HStack(spacing: 10) {
                                 Tile(icon: practice.icon, color: practice.color)
                                 Text(practice.title).font(.plain(15, .semibold)).lineLimit(2).minimumScaleFactor(0.8)

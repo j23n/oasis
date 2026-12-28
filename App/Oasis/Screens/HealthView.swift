@@ -78,6 +78,7 @@ struct SwitchRow: View {
             }
         }
         .tint(.sageDeep)
+        .padding(.vertical, 8)
         .frame(minHeight: 66)
         .overlay(alignment: .bottom) { if !isLast { Rule() } }
     }

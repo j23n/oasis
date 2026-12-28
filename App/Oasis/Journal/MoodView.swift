@@ -6,6 +6,7 @@ import SwiftUI
 struct MoodView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var app
     @Environment(HealthLog.self) private var health
     let place: AppModel.MoodFor
@@ -84,26 +85,32 @@ struct MoodView: View {
     private static let suns: [UInt32] = [0x7C7F9A, 0x8C93A8, 0x9FAFAE, 0xB4C29E, 0xDFCB87, 0xEFC45F, 0xF0B254]
     private static let skies: [UInt32] = [0xE4E5EA, 0xE8EAEB, 0xEDF0E9, 0xF3F3E6, 0xFAF3DE, 0xFCF1D3, 0xFDEBC8]
 
-    private var feeling: some View {
+    private var sky: some View {
         let index = level + 3, radius = 44 + CGFloat(index) * 3
-        return VStack(spacing: 16) {
-            ZStack(alignment: .bottom) {
-                Color(Self.skies[index])
-                ZStack {
-                    Circle().fill(Color(Self.suns[index]).opacity(0.3)).frame(width: radius * 3, height: radius * 3)
-                    Circle().fill(Color(Self.suns[index])).frame(width: radius * 2, height: radius * 2)
-                }
-                .offset(y: radius * 1.5 - 60 - 36 - CGFloat(level) * 17)
-                Color(0x8FB6B2).frame(height: 60)
-                    .overlay(alignment: .top) {
-                        Ripples().stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                            .frame(width: 130, height: 36).padding(.top, 14)
-                    }
+        return ZStack(alignment: .bottom) {
+            Color(Self.skies[index])
+            ZStack {
+                Circle().fill(Color(Self.suns[index]).opacity(0.3)).frame(width: radius * 3, height: radius * 3)
+                Circle().fill(Color(Self.suns[index])).frame(width: radius * 2, height: radius * 2)
             }
-            .frame(height: 230)
-            .clipShape(.rect(cornerRadius: Theme.corner))
-            .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: level)
-            .accessibilityHidden(true)
+            .offset(y: radius * 1.5 - 60 - 36 - CGFloat(level) * 17)
+            Color(0x8FB6B2).frame(height: 60)
+                .overlay(alignment: .top) {
+                    Ripples().stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .frame(width: 130, height: 36).padding(.top, 14)
+                }
+        }
+        .frame(height: 230)
+        .clipShape(.rect(cornerRadius: Theme.corner))
+        .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: level)
+        .accessibilityHidden(true)
+    }
+
+    /// With large text the slider comes before the picture, so that it is in view.
+    private var feeling: some View {
+        let isLarge = typeSize.isAccessibilitySize
+        return VStack(spacing: 16) {
+            if !isLarge { sky }
             Text(Mood.name(level)).font(.display(28)).foregroundStyle(Color.forest).accessibilityHidden(true)
             VStack(spacing: 2) {
                 Slider(value: $pleasantness, in: -3...3, step: 1) { Text("How pleasant") }
@@ -118,6 +125,7 @@ struct MoodView: View {
                 .foregroundStyle(Color.soft)
                 .accessibilityHidden(true)
             }
+            if isLarge { sky }
         }
     }
 

@@ -82,7 +82,7 @@ struct RunView: View {
 
     private var footer: some View {
         VStack(spacing: 14) {
-            if !isWriting { progress }
+            if !isWriting, showsProgress { progress }
             MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
                 if model.waits { return model.toggleClock() }
                 isWriting = false
@@ -94,9 +94,14 @@ struct RunView: View {
         .padding(.bottom, 10)
     }
 
+    /// A single step needs only its time, and silence and guided meditation have a clock of their own.
+    private var showsProgress: Bool {
+        model.session.steps.count > 1 || (model.step.movesOn && !model.step.hasClock)
+    }
+
     /// The step of now with its name and time, and a mark for each of the others.
     private var progress: some View {
-        let index = model.session.index
+        let index = model.session.index, others: CGFloat = model.session.steps.count > 5 ? 26 : 40
         return HStack(spacing: 6) {
             ForEach(Array(model.session.steps.enumerated()), id: \.offset) { item, step in
                 let isNow = item == index
@@ -112,10 +117,9 @@ struct RunView: View {
                 }
                 .foregroundStyle(isCalm ? isNow ? Color.forest : .cream : isNow ? .white : .forest)
                 .padding(.horizontal, isNow ? 12 : 0)
-                .frame(maxWidth: .infinity, minHeight: 36)
+                .frame(maxWidth: isNow ? .infinity : others, minHeight: 36)
                 .background(
                     isCalm ? isNow ? Color.blush : .white.opacity(0.14) : isNow ? .sageDeep : .tint, in: Capsule(style: .circular))
-                .layoutPriority(isNow ? 1 : 0)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)

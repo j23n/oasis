@@ -54,6 +54,7 @@ struct MemorizeView: View {
                         }
                         .foregroundStyle(isOn ? Color.cream : .ink)
                         .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
                         .frame(minWidth: 168, minHeight: 66, alignment: .leading)
                         .background(isOn ? Color.forest : .white, in: .rect(cornerRadius: 20))
                         .contentShape(.rect)
