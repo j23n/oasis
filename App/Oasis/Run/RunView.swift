@@ -92,7 +92,7 @@ struct RunView: View {
         VStack(spacing: 14) {
             if model.session.steps.count > 1 {
                 if !isWriting { progress }
-            } else if model.step.movesOn, !model.step.hasClock {
+            } else if model.step.showsTimeLeft, !model.step.hasClock {
                 timeLeft
             }
             MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
@@ -124,7 +124,7 @@ struct RunView: View {
                 HStack(spacing: 5) {
                     Image(systemName: item < index ? "checkmark" : step.icon).font(.system(size: 13, weight: .medium))
                     if isNow {
-                        Text(step.movesOn && !model.waits ? "\(step.title) \(model.session.clock.label(at: model.now))" : step.title)
+                        Text(step.showsTimeLeft && !model.waits ? "\(step.title) \(model.session.clock.label(at: model.now))" : step.title)
                             .font(.plain(14, .semibold))
                             .monospacedDigit()
                             .lineLimit(1)
@@ -141,6 +141,6 @@ struct RunView: View {
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement()
         .accessibilityLabel("Step \(index + 1) of \(model.session.steps.count), \(model.step.title)")
-        .accessibilityValue(model.step.movesOn && !model.waits ? "\(Wording.time(model.session.clock.left(at: model.now))) left" : "")
+        .accessibilityValue(model.step.showsTimeLeft && !model.waits ? "\(Wording.time(model.session.clock.left(at: model.now))) left" : "")
     }
 }

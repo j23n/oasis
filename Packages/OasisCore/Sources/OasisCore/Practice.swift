@@ -28,11 +28,14 @@ public enum Practice: String, Codable, CodingKeyRepresentable, CaseIterable, Sen
         }
     }
 
-    /// Shows a clock, and waits for Start unless the step before it flowed into it.
+    /// Shows a clock, and waits for Start.
     public var hasClock: Bool { self == .silence || self == .guided }
-    /// Moves on by itself when its time is over. The others have something to read or write, so they
-    /// wait and never cut anyone off.
-    public var movesOn: Bool { hasClock || self == .breathe || self == .prayer }
+    /// Finishes a last step when its timer ends.
+    public var finishesAutomatically: Bool { hasClock || self == .breathe || self == .prayer }
+    /// Shows time left in the step and its progress.
+    public var showsTimeLeft: Bool { finishesAutomatically }
+    /// Keeps the screen on while the clock runs.
+    public var keepsAwake: Bool { finishesAutomatically }
     /// Done with closed eyes, on a dark screen.
     public var isCalm: Bool { hasClock || self == .breathe }
 }

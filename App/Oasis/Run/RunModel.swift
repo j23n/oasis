@@ -101,8 +101,7 @@ final class RunModel: Identifiable {
     var isRunning: Bool { session.clock.isRunning }
 
     /// Goes to the next step. After the last one it is false.
-    /// - Parameter flowing: the time of the step is over, and nobody tapped.
-    func advance(flowing: Bool = false) -> Bool {
+    func advance() -> Bool {
         now = store.now
         if session.clock.isRunning, isOver { ringOnce() }
         quiet.stop(at: now)
@@ -112,7 +111,7 @@ final class RunModel: Identifiable {
             if !hasRung { Haptics.end() }
             return false
         }
-        session.advance(at: now, flowing: flowing)
+        session.advance(at: now)
         enterStep()
         return true
     }
@@ -195,14 +194,16 @@ final class RunModel: Identifiable {
     }
 
     /// Runs as long as the screen is there. With a sound, also while the phone is locked. It returns
-    /// when the time of the last step is over.
+    /// when a final practice that finishes automatically is over.
     func tick() async {
         while !Task.isCancelled {
             now = store.now
             speakLine()
-            if session.clock.isRunning, isOver { ringOnce() }
-            if session.isReadyToMoveOn(at: now), !isTyping {
-                if !advance(flowing: true) { return }
+            if session.clock.isRunning, isOver {
+                ringOnce()
+                if session.isLast, step.finishesAutomatically, !isTyping {
+                    if !advance() { return }
+                }
             }
             try? await Task.sleep(for: .milliseconds(200))
         }
@@ -236,14 +237,16 @@ final class RunModel: Identifiable {
         hasRung = true
         Haptics.end()
         if step.hasClock {
+            sound.stop()
             sound.ring()
             reminders.cancelBell()
         }
+        keepAwake()
     }
 
-    /// The screen stays on while a step runs that moves on by itself.
+    /// The screen stays on while a step that shows its time runs.
     private func keepAwake() {
-        UIApplication.shared.isIdleTimerDisabled = step.movesOn && session.clock.isRunning && !isOver
+        UIApplication.shared.isIdleTimerDisabled = step.keepsAwake && session.clock.isRunning && !isOver
     }
 
     // MARK: The app comes and goes
@@ -266,10 +269,10 @@ final class RunModel: Identifiable {
             Haptics.end()
             if step.hasClock {
                 quiet.stop(at: max(last, session.clock.ended(by: now)))
-                sound.fadeOut()
+                sound.stop()
             }
         }
-        if session.clock.isRunning, (!isOver || !step.movesOn || isTyping) {
+        if session.clock.isRunning, (!isOver || !session.isLast || !step.finishesAutomatically || isTyping) {
             quiet.start(at: now)
             if step.hasClock, !isOver { sound.play(ambience) }
         }

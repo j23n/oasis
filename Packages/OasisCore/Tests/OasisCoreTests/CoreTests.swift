@@ -98,17 +98,17 @@ var today: Day { Day(now, in: calendar) }
         #expect(session.step == .gratitude)
     }
 
-    @Test func timedStepsMoveOnAndTheOthersWait() {
+    @Test func advancesOnlyWhenAsked() {
         let checkIn = CheckIn(time: .night, minute: 0, steps: [.breathe, .silence, .gratitude])
         var session = Session(checkIn: checkIn, now: now)
-        #expect(!session.isReadyToMoveOn(at: now + 59))
-        #expect(session.isReadyToMoveOn(at: now + 60))
-        session.advance(at: now + 60, flowing: true)
-        #expect(session.step == .silence && session.clock.isRunning)
-        session.clock.pause(at: now + 70)
-        #expect(!session.isReadyToMoveOn(at: now + 9000))
-        session.advance(at: now + 9000, flowing: true)
-        #expect(!session.isReadyToMoveOn(at: now + 99_000))
+        #expect(session.step == .breathe && session.clock.isRunning)
+        #expect(session.clock.isOver(at: now + 60))
+        #expect(session.step == .breathe)
+        session.advance(at: now + 60)
+        #expect(session.step == .silence && !session.clock.isRunning)
+        session.clock.start(at: now + 60)
+        session.advance(at: now + 120)
+        #expect(session.step == .gratitude && session.clock.isRunning)
     }
 }
 

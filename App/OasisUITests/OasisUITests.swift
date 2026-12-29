@@ -58,14 +58,17 @@ final class OasisUITests: XCTestCase {
         see("The first warm day")
     }
 
-    /// Breath takes a minute, and then the next step comes by itself.
-    func testMovesOnByItself() {
+    /// Breath takes a minute, and then waits for Next.
+    func testWaitsAfterATimerEnds() {
         demo("breathe-silence")
         tap("Begin, 2 minutes")
         see("Breathe in")
-        let label = NSPredicate(format: "label BEGINSWITH 'Step 2 of 2, Silence'")
-        XCTAssertTrue(app.descendants(matching: .any).matching(label).firstMatch.waitForExistence(timeout: 75))
-        XCTAssertTrue(app.buttons["Pause"].exists, "Silence runs without a tap.")
+        let ended = NSPredicate(format: "label CONTAINS 'Breathwork 0:00'")
+        XCTAssertTrue(app.descendants(matching: .any).matching(ended).firstMatch.waitForExistence(timeout: 75))
+        see("Step 1 of 2, Breathwork")
+        tap("Next")
+        see("Step 2 of 2, Silence")
+        XCTAssertTrue(app.buttons["Start"].exists, "Silence waits for Start.")
     }
 
     func testLeavesAPauseEarly() {
