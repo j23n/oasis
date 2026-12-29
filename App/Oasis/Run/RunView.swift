@@ -36,7 +36,7 @@ struct RunView: View {
             }
         }
         .onChange(of: model.thanks) { model.keepWords() }
-        .onChange(of: model.pages) { model.keepWords() }
+        .onChange(of: model.journal) { model.keepWords() }
         .onChange(of: isWriting) { model.isTyping = isWriting }
     }
 
@@ -73,7 +73,15 @@ struct RunView: View {
         case .scripture: ScriptureStep(reading: model.reading)
         case .silence: SilenceStep(model: model)
         case .gratitude: WritingStep(title: "What are you thankful for?", text: $model.thanks, isWriting: $isWriting)
-        case .journaling: WritingStep(title: model.prompt, text: $model.pages, isWriting: $isWriting)
+        case .journaling:
+            JournalWriter(
+                entry: $model.journal, isFocused: $isWriting, moodPlace: .session,
+                changePrompt: model.anotherJournalPrompt, removeFact: model.dropJournalFact, saveIsFilled: false,
+                save: {
+                    isWriting = false
+                    model.keepWords()
+                    model.store.saveNow()
+                })
         case .prayer: PrayerStep(name: $model.person, isWriting: $isWriting, prayers: model.store.library.prayers)
         case .learn: LearnStep(words: $model.words, verse: model.learning)
         case .guided: GuidedStep(model: model)

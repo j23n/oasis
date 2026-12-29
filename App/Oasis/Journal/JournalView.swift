@@ -9,8 +9,10 @@ struct JournalView: View {
     }
 
     @Environment(AppModel.self) private var app
+    @FocusState private var isWriting: Bool
 
     var body: some View {
+        @Bindable var app = app
         VStack(spacing: 12) {
             if !app.isWriting {
                 HStack {
@@ -25,57 +27,17 @@ struct JournalView: View {
                 .padding(.trailing, Theme.margin)
                 .padding(.top, 6)
             }
-            if app.isOnWhite { WritingPage() } else { EntriesView() }
+            if app.isOnWhite {
+                JournalWriter(
+                    entry: $app.draft, isFocused: $isWriting, moodPlace: .draft,
+                    changePrompt: another, removeFact: dropFact, saveIsFilled: true, save: save)
+            } else {
+                EntriesView()
+            }
         }
         .animation(.easeInOut(duration: 0.2), value: app.isWriting)
+        .onChange(of: isWriting) { _, focused in app.isWriting = focused }
         .onDisappear { app.isWriting = false }
-    }
-}
-
-/// The question and room to write come first. The day from Apple Health folds away under it.
-private struct WritingPage: View {
-    @Environment(AppModel.self) private var app
-    @Environment(HealthLog.self) private var health
-    @Environment(\.scenePhase) private var phase
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var showsDay = false
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        @Bindable var app = app
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 8) {
-                Title(app.draft.title, size: 27).foregroundStyle(Color.forest).frame(maxWidth: .infinity, alignment: .leading)
-                RoundButton(icon: "chevron.right", label: "Another question", look: .flat, action: another)
-            }
-            .padding(.leading, 24)
-            .padding(.trailing, Theme.margin)
-            Editor(label: "Your entry", text: $app.draft.text, isFocused: $isFocused)
-                .padding(.horizontal, 24)
-                .frame(minHeight: 60)
-            VStack(spacing: 10) {
-                if let fact = app.draft.fact {
-                    attachment(fact.title, fact.kind.icon, "Take it out of this entry", remove: dropFact)
-                }
-                if let verse = app.draft.verse {
-                    attachment(Bible.name(verse), "book.closed", "Remove the verse") { app.draft.verse = nil }
-                }
-                dock
-            }
-            .padding(.horizontal, Theme.margin)
-            if !isFocused, app.asksForDay || !health.reading.isEmpty { day }
-        }
-        .padding(.top, 20)
-        .padding(.bottom, isFocused ? 10 : 0)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
-                .fill(.white)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .shadow(color: Color.forest.opacity(0.07), radius: 12, y: -6)
-        }
-        .onChange(of: isFocused) { app.isWriting = isFocused }
-        .task(id: phase) { if phase == .active { await health.look() } }
-        .onAppear { if Demo.showsDay { showsDay = true } }
     }
 
     private func another() {
@@ -84,10 +46,66 @@ private struct WritingPage: View {
         if app.store.library.draft != nil { app.draft.title = Content.prompt(app.store.library.prompt) }
     }
 
-    /// Its question goes with it.
     private func dropFact() {
         app.draft.fact = nil
         app.draft.title = Content.prompt(app.store.library.prompt)
+    }
+
+    private func save() {
+        isWriting = false
+        app.saveDraft()
+        app.isOnWhite = false
+    }
+}
+
+/// The question and room to write come first. The day from Apple Health folds away under it.
+struct JournalWriter: View {
+    @Environment(AppModel.self) private var app
+    @Environment(HealthLog.self) private var health
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Binding var entry: OasisCore.Entry
+    let isFocused: FocusState<Bool>.Binding
+    let moodPlace: AppModel.MoodFor
+    let changePrompt: () -> Void
+    let removeFact: () -> Void
+    let saveIsFilled: Bool
+    let save: () -> Void
+    @State private var showsDay = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                Title(entry.title, size: 27).foregroundStyle(Color.forest).frame(maxWidth: .infinity, alignment: .leading)
+                RoundButton(icon: "chevron.right", label: "Another question", look: .flat, action: changePrompt)
+            }
+            .padding(.leading, 24)
+            .padding(.trailing, Theme.margin)
+            Editor(label: "Your entry", text: $entry.text, isFocused: isFocused)
+                .padding(.horizontal, 24)
+                .frame(minHeight: 60)
+            VStack(spacing: 10) {
+                if let fact = entry.fact {
+                    attachment(fact.title, fact.kind.icon, "Take it out of this entry", remove: removeFact)
+                }
+                if let verse = entry.verse {
+                    attachment(Bible.name(verse), "book.closed", "Remove the verse") { entry.verse = nil }
+                }
+                dock
+            }
+            .padding(.horizontal, Theme.margin)
+            if !isFocused.wrappedValue, app.asksForDay || !health.reading.isEmpty { day }
+        }
+        .padding(.top, 20)
+        .padding(.bottom, isFocused.wrappedValue ? 10 : 0)
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
+                .fill(.white)
+                .ignoresSafeArea(.container, edges: .bottom)
+                .shadow(color: Color.forest.opacity(0.07), radius: 12, y: -6)
+        }
+        .task(id: phase) { if phase == .active { await health.look() } }
+        .onAppear { if Demo.showsDay { showsDay = true } }
     }
 
     private func attachment(_ title: String, _ icon: String, _ label: String, remove: @escaping () -> Void) -> some View {
@@ -103,10 +121,10 @@ private struct WritingPage: View {
 
     private var dock: some View {
         HStack(spacing: 10) {
-            Button { app.sheet = .mood(.draft) } label: {
+            Button { app.sheet = .mood(moodPlace) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "face.smiling").font(.system(size: 18))
-                    Text(app.draft.mood?.title ?? "Mood").font(.plain(16, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(entry.mood?.title ?? "Mood").font(.plain(16, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .foregroundStyle(Color.sageDeep)
                 .padding(.horizontal, 16)
@@ -115,16 +133,23 @@ private struct WritingPage: View {
                 .contentShape(.capsule)
             }
             .buttonStyle(Pressed())
-            .accessibilityLabel(app.draft.mood.map { "Mood, \($0.title)" } ?? "Mood")
-            if isFocused {
-                RoundButton(icon: "keyboard.chevron.compact.down", label: "Close the keyboard", look: .flat) { isFocused = false }
+            .accessibilityLabel(entry.mood.map { "Mood, \($0.title)" } ?? "Mood")
+            if isFocused.wrappedValue {
+                RoundButton(icon: "keyboard.chevron.compact.down", label: "Close the keyboard", look: .flat) {
+                    isFocused.wrappedValue = false
+                }
             }
-            MainButton(title: "Save", fills: false) {
-                isFocused = false
-                app.saveDraft()
-                app.isOnWhite = false
-            }
-            .disabled(app.draft.isBlank)
+            saveButton
+        }
+    }
+
+    @ViewBuilder private var saveButton: some View {
+        if saveIsFilled {
+            MainButton(title: "Save", fills: false, action: save)
+                .disabled(entry.isBlank)
+        } else {
+            LinkButton(title: "Save", action: save)
+                .disabled(entry.isBlank)
         }
     }
 
@@ -205,11 +230,11 @@ private struct WritingPage: View {
     }
 
     private func card(_ fact: DayFact) -> some View {
-        let isOn = app.draft.fact == fact
+        let isOn = entry.fact == fact
         return Button {
-            if isOn { return dropFact() }
-            app.draft.fact = fact
-            app.draft.title = fact.question
+            if isOn { return removeFact() }
+            entry.fact = fact
+            entry.title = fact.question
             withAnimation(.easeInOut(duration: 0.25)) { showsDay = false }
         } label: {
             VStack(alignment: .leading, spacing: 0) {

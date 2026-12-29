@@ -23,7 +23,7 @@ final class RunModel: Identifiable {
     private(set) var breathsVibrate: Bool
 
     var thanks = ""
-    var pages = ""
+    var journal: OasisCore.Entry
     var person = ""
     /// Nothing moves on while someone types.
     var isTyping = false
@@ -58,6 +58,7 @@ final class RunModel: Identifiable {
         reading = Content.reading(for: look, on: store.today, in: store.calendar)
         guide = Content.guide(for: look)
         prompt = Content.prompt(store.library.prompt)
+        journal = OasisCore.Entry(id: pagesEntry, title: prompt, text: "", date: now)
         let verse = learning ?? store.library.dueVerse(on: store.today) ?? reading.passage.first
         self.learning = verse
         words = HiddenWords(Bible.text(Passage(verse)) ?? "", level: .hints)
@@ -90,7 +91,7 @@ final class RunModel: Identifiable {
         note = nil
         if session.clock.isRunning {
             quiet.start(at: now)
-            Haptics.start()
+            startFeedback()
             if step.hasClock { sound.play(ambience) }
         }
         if speaks, !(step == .guided && isRunning) { speakStep() }
@@ -103,11 +104,12 @@ final class RunModel: Identifiable {
     /// - Parameter flowing: the time of the step is over, and nobody tapped.
     func advance(flowing: Bool = false) -> Bool {
         now = store.now
+        if session.clock.isRunning, isOver { ringOnce() }
         quiet.stop(at: now)
         sound.stop()
         finishStep()
         guard !session.isLast else {
-            if !flowing { Haptics.end() }
+            if !hasRung { Haptics.end() }
             return false
         }
         session.advance(at: now, flowing: flowing)
@@ -117,8 +119,10 @@ final class RunModel: Identifiable {
 
     private func finishStep() {
         switch step {
-        case .journaling where !pages.allSatisfy(\.isWhitespace):
-            store.change { $0.prompt += 1 }
+        case .journaling:
+            keepWords()
+            let isPrompt = journal.title == Content.prompt(store.library.prompt)
+            if isPrompt, !journal.isBlank { store.change { $0.prompt += 1 } }
         case .prayer:
             store.change { $0.pray(for: person) }
         case .learn:
@@ -133,6 +137,7 @@ final class RunModel: Identifiable {
         now = store.now
         quiet.stop(at: now)
         sound.stop()
+        Haptics.stop()
         reminders.cancelBell()
         UIApplication.shared.isIdleTimerDisabled = false
         store.saveNow()
@@ -146,8 +151,19 @@ final class RunModel: Identifiable {
     func keepWords() {
         store.change { library in
             library.keep(id: thanksEntry, title: "Thankful for", text: thanks, date: now)
-            library.keep(id: pagesEntry, title: prompt, text: pages, date: now)
+            library.keep(journal)
         }
+    }
+
+    func anotherJournalPrompt() {
+        if journal.fact != nil { return dropJournalFact() }
+        store.change { $0.prompt += 1 }
+        journal.title = Content.prompt(store.library.prompt)
+    }
+
+    func dropJournalFact() {
+        journal.fact = nil
+        journal.title = Content.prompt(store.library.prompt)
     }
 
     // MARK: The clock
@@ -158,10 +174,11 @@ final class RunModel: Identifiable {
             session.clock.pause(at: now)
             quiet.stop(at: now)
             sound.stop()
+            Haptics.stop()
         } else {
             session.clock.start(at: now)
             quiet.start(at: now)
-            Haptics.start()
+            startFeedback()
             if step.hasClock { sound.play(ambience) }
             speakLine()
         }
@@ -183,8 +200,8 @@ final class RunModel: Identifiable {
         while !Task.isCancelled {
             now = store.now
             speakLine()
+            if session.clock.isRunning, isOver { ringOnce() }
             if session.isReadyToMoveOn(at: now), !isTyping {
-                ringOnce()
                 if !advance(flowing: true) { return }
             }
             try? await Task.sleep(for: .milliseconds(200))
@@ -194,7 +211,16 @@ final class RunModel: Identifiable {
     func toggleBreaths() {
         breathsVibrate.toggle()
         settings.set(!breathsVibrate, forKey: Self.silentBreaths)
+        if !breathsVibrate { Haptics.stop() }
         say(breathsVibrate ? "You will feel each breath." : "Breaths are still. Start and end vibrate.")
+    }
+
+    private func startFeedback() {
+        if step == .breathe, breathsVibrate {
+            Haptics.breath(isIn: Breath(at: session.clock.elapsed(at: now)).isIn)
+        } else {
+            Haptics.start()
+        }
     }
 
     private func say(_ text: String) {
@@ -208,7 +234,6 @@ final class RunModel: Identifiable {
     private func ringOnce() {
         guard !hasRung else { return }
         hasRung = true
-        quiet.stop(at: now)
         Haptics.end()
         if step.hasClock {
             sound.ring()
@@ -226,6 +251,7 @@ final class RunModel: Identifiable {
     func leaveForeground() {
         now = store.now
         store.saveNow()
+        Haptics.stop()
         guard step.hasClock, session.clock.isRunning, !isOver else { return quiet.stop(at: now) }
         // The clock goes on. Without a sound the app sleeps, so iOS rings instead.
         if !sound.isPlaying, let end = session.clock.end(at: now) { reminders.ringBell(at: end, now: now) }
@@ -235,14 +261,17 @@ final class RunModel: Identifiable {
         reminders.cancelBell()
         let last = now
         now = store.now
-        if step.hasClock, isOver, !hasRung, session.clock.isRunning {
-            // It ended while the app was asleep, and iOS rang.
+        if session.clock.isRunning, isOver, !hasRung {
             hasRung = true
-            quiet.stop(at: max(last, session.clock.ended(by: now)))
-            sound.fadeOut()
-        } else if session.clock.isRunning, !hasRung {
+            Haptics.end()
+            if step.hasClock {
+                quiet.stop(at: max(last, session.clock.ended(by: now)))
+                sound.fadeOut()
+            }
+        }
+        if session.clock.isRunning, (!isOver || !step.movesOn || isTyping) {
             quiet.start(at: now)
-            if step.hasClock { sound.play(ambience) }
+            if step.hasClock, !isOver { sound.play(ambience) }
         }
         keepAwake()
     }
@@ -287,6 +316,10 @@ private extension Library {
     mutating func keep(id: UUID, title: String, text: String, date: Date) {
         var entry = entries.first { $0.id == id } ?? OasisCore.Entry(id: id, title: title, text: text, date: date)
         entry.text = text
+        keep(entry)
+    }
+
+    mutating func keep(_ entry: Entry) {
         entry.isBlank ? delete(entry) : save(entry)
     }
 }

@@ -105,6 +105,26 @@ final class OasisUITests: XCTestCase {
         see("The river path was empty.")
     }
 
+    func testWritesInASessionJournal() {
+        demo("journaling-day")
+        see("From your day")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS '38 minute walk'")).firstMatch.tap()
+        see("What did you notice on the way?")
+        let words = app.textViews["Your entry"]
+        words.tap()
+        words.typeText("The river path was empty.")
+        tap("Save")
+        tap("Mood")
+        see("How do you feel right now?")
+        tap("Done")
+        tap("Finish")
+        tap("Journal")
+        tap("Entries")
+        see("38 minute walk")
+        see("Slightly pleasant")
+        see("The river path was empty.")
+    }
+
     func testMarksAndSavesAVerse() {
         demo("bible")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Verse 4.'")).firstMatch.tap()
