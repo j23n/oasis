@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1160" viewBox="0 0 1600 1160" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="990" viewBox="0 0 1600 990" role="img" aria-labelledby="title desc">
   <title id="title">Oasis session UI canvas</title>
-  <desc id="desc">Four illustrative iPhone screens show breathwork, scripture, silence, and the shared journal writer. A haptic legend explains start, timer end, rising inhale, and falling exhale patterns.</desc>
+  <desc id="desc">Four illustrative iPhone screens show breathwork, scripture, silence, and the shared journal writer.</desc>
   <defs>
     <linearGradient id="board" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#F8F4EC"/>
@@ -41,13 +41,13 @@
     </g>
   </defs>
 
-  <rect width="1600" height="1160" fill="url(#board)"/>
+  <rect width="1600" height="990" fill="url(#board)"/>
   <circle cx="1510" cy="40" r="230" fill="#FFFFFF" opacity="0.28"/>
-  <circle cx="80" cy="1110" r="260" fill="#D5E2C6" opacity="0.22"/>
+  <circle cx="80" cy="950" r="260" fill="#D5E2C6" opacity="0.22"/>
 
   <g font-family="Instrument Sans, Arial, sans-serif">
     <text x="64" y="72" font-family="Newsreader, Georgia, serif" font-size="40" fill="#2E3D2B">Oasis · Session UI</text>
-    <text x="64" y="108" font-size="17" fill="#5D5745">A canvas of the current session states, shared journal writer, and haptic language</text>
+    <text x="64" y="108" font-size="17" fill="#5D5745">A canvas of the current session states and shared journal writer</text>
     <rect x="1272" y="48" width="264" height="44" rx="22" fill="#FFFFFF" opacity="0.72"/>
     <circle cx="1300" cy="70" r="5" fill="#6E8560"/>
     <text x="1316" y="76" font-size="14" font-weight="600" fill="#465A3C">iPhone · upright · always light</text>
@@ -125,11 +125,6 @@
         <text x="472" y="614" font-size="17" fill="#29271F">What happens when you stop</text>
         <text x="472" y="640" font-size="17" fill="#29271F">for a moment?</text>
 
-        <rect x="472" y="680" width="272" height="64" rx="18" fill="#6E8560" opacity="0.17"/>
-        <use href="#waves" x="488" y="698" color="#465A3C"/>
-        <text x="522" y="707" font-size="13" font-weight="600" fill="#465A3C">Timer end vibrates once</text>
-        <text x="522" y="728" font-size="12" fill="#5D5745">Reading waits for you</text>
-
         <rect x="468" y="800" width="280" height="44" rx="22" fill="#6E8560" opacity="0.17"/>
         <rect x="472" y="804" width="164" height="36" rx="18" fill="#465A3C"/>
         <text x="486" y="828" font-size="12" font-weight="600" fill="#FFFFFF">Scripture</text>
@@ -164,13 +159,8 @@
         <rect x="962" y="456" width="112" height="44" rx="22" fill="#FFFFFF" opacity="0.14"/>
         <text x="1018" y="483" text-anchor="middle" font-size="14" font-weight="600">Stream⌄</text>
         <text x="864" y="544" font-size="14" fill="#D5DDCC">Be still. When the sun is down,</text>
-        <text x="864" y="566" font-size="14" fill="#D5DDCC">a soft bell rings and gratitude</text>
-        <text x="864" y="588" font-size="14" fill="#D5DDCC">follows.</text>
-
-        <rect x="864" y="622" width="256" height="52" rx="18" fill="#FFFFFF" opacity="0.14"/>
-        <use href="#waves" x="880" y="640" color="#EBDCCB"/>
-        <text x="914" y="644" font-size="12" font-weight="600" fill="#F8F4EC">END · SUCCESS HAPTIC</text>
-        <text x="914" y="662" font-size="11" fill="#D5DDCC">One notification, then the next step</text>
+        <text x="864" y="566" font-size="14" fill="#D5DDCC">a soft bell rings. Gratitude is next</text>
+        <text x="864" y="588" font-size="14" fill="#D5DDCC">when you tap Next.</text>
 
         <circle cx="992" cy="730" r="88" fill="url(#sunGlow)"/>
         <circle cx="992" cy="730" r="52" fill="#EBDCCB"/>
@@ -245,35 +235,5 @@
     <rect x="1216" y="190" width="320" height="740" rx="50" fill="none" stroke="#2E3D2B" stroke-opacity="0.18"/>
   </g>
 
-  <g id="haptics" font-family="Instrument Sans, Arial, sans-serif">
-    <rect x="64" y="972" width="1472" height="136" rx="28" fill="#FFFFFF" opacity="0.78"/>
-    <text x="92" y="1008" font-size="12" font-weight="700" letter-spacing="1.7" fill="#465A3C">HAPTIC LANGUAGE</text>
-    <path d="M420 996V1084M812 996V1084M1204 996V1084" stroke="#3B3A33" stroke-opacity="0.12"/>
-
-    <circle cx="110" cy="1044" r="10" fill="#6E8560"/>
-    <circle cx="110" cy="1044" r="19" fill="none" stroke="#6E8560" stroke-opacity="0.25"/>
-    <text x="146" y="1038" font-size="15" font-weight="600" fill="#2E3D2B">Step start</text>
-    <text x="146" y="1062" font-size="13" fill="#5D5745">Medium impact</text>
-    <text x="146" y="1084" font-size="12" fill="#5D5745">Always on</text>
-
-    <use href="#waves" x="450" y="1034" color="#465A3C"/>
-    <use href="#waves" x="478" y="1034" color="#6E8560" opacity="0.55"/>
-    <text x="522" y="1038" font-size="15" font-weight="600" fill="#2E3D2B">Every timer end</text>
-    <text x="522" y="1062" font-size="13" fill="#5D5745">Success notification · once</text>
-    <text x="522" y="1084" font-size="12" fill="#5D5745">Reading and writing never cut off</text>
-
-    <path d="M842 1068C872 1068 884 1022 914 1022" fill="none" stroke="#6E8560" stroke-width="3" stroke-linecap="round"/>
-    <path d="M906 1016L916 1021L908 1029" fill="none" stroke="#6E8560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="940" y="1038" font-size="15" font-weight="600" fill="#2E3D2B">Breathe in · 0.72 s</text>
-    <text x="940" y="1062" font-size="13" fill="#5D5745">Rising intensity · sharper</text>
-    <text x="940" y="1084" font-size="12" fill="#5D5745">A little stronger and longer</text>
-
-    <path d="M1234 1022C1264 1022 1276 1068 1306 1068" fill="none" stroke="#9A7434" stroke-width="3" stroke-linecap="round"/>
-    <path d="M1298 1061L1308 1069L1298 1075" fill="none" stroke="#9A7434" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="1332" y="1038" font-size="15" font-weight="600" fill="#2E3D2B">Breathe out · 0.96 s</text>
-    <text x="1332" y="1062" font-size="13" fill="#5D5745">Falling intensity · softer</text>
-    <text x="1332" y="1084" font-size="12" fill="#5D5745">Longer than the inhale</text>
-  </g>
-
-  <text x="64" y="1142" font-family="Instrument Sans, Arial, sans-serif" font-size="12" fill="#5D5745">Illustrative UI canvas, not a simulator capture. Verify final layout and accessibility with make screenshots on macOS.</text>
+  <text x="64" y="962" font-family="Instrument Sans, Arial, sans-serif" font-size="12" fill="#5D5745">Illustrative UI canvas, not a simulator capture. Verify final layout and accessibility with make screenshots on macOS.</text>
 </svg>
