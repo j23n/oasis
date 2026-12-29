@@ -46,6 +46,8 @@ make test-app      # taps through the app in the simulator
 make screenshots   # a picture of every screen, with made-up data
 ```
 
+[docs/session-ui.svg](docs/session-ui.svg) is an illustrative canvas of the current session states and haptic patterns, not a simulator capture.
+
 `Packages/OasisCore` holds everything that isn't a screen: pauses, trees, moods, the Bible, the journal and the file. `App/Oasis` holds the screens and what talks to iOS. [docs/storage.md](docs/storage.md) describes the file and [docs/bible.md](docs/bible.md) the Bible text.
 
 ## License
