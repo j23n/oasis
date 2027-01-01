@@ -159,8 +159,7 @@
         <rect x="962" y="456" width="112" height="44" rx="22" fill="#FFFFFF" opacity="0.14"/>
         <text x="1018" y="483" text-anchor="middle" font-size="14" font-weight="600">Stream⌄</text>
         <text x="864" y="544" font-size="14" fill="#D5DDCC">Be still. When the sun is down,</text>
-        <text x="864" y="566" font-size="14" fill="#D5DDCC">a soft bell rings. Gratitude is next</text>
-        <text x="864" y="588" font-size="14" fill="#D5DDCC">when you tap Next.</text>
+        <text x="864" y="566" font-size="14" fill="#D5DDCC">a soft bell rings.</text>
 
         <circle cx="992" cy="730" r="88" fill="url(#sunGlow)"/>
         <circle cx="992" cy="730" r="52" fill="#EBDCCB"/>

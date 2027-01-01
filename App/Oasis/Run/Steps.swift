@@ -12,7 +12,7 @@ private struct CalmStep<Words: View>: View {
             VStack(alignment: .leading, spacing: 12) {
                 words
                 HStack(spacing: 10) {
-                    if model.isStarted {
+                    if model.isStarted, !model.isOver {
                         Button { model.toggleClock() } label: { glass { Text(model.isRunning ? "Pause" : "Continue") } }
                             .buttonStyle(Pressed())
                     }
@@ -67,7 +67,8 @@ struct BreatheStep: View {
                 Explanation(hint)
             }
             .onChange(of: breath.isIn) { _, isIn in
-                if model.breathsVibrate, model.isRunning { Haptics.breath(isIn: isIn) }
+                // After the end, a breath would hide that the time is over.
+                if model.breathsVibrate, model.isRunning, !model.session.clock.isOver(at: model.store.now) { Haptics.breath(isIn: isIn) }
             }
         }
     }
@@ -78,8 +79,7 @@ struct BreatheStep: View {
     }
 
     private var hint: String {
-        if let note = model.note { return note }
-        if let next = model.next, model.session.clock.left(at: model.now) <= 10 { return "\(next.title) comes next when you tap Next." }
+        if let note = model.note ?? model.ending { return note }
         return reduceMotion ? "Slow breaths, in your own time." : "Follow the sun as it rises and sinks."
     }
 }
@@ -98,9 +98,7 @@ struct SilenceStep: View {
                 Spacer()
                 LengthButtons(model: model)
             }
-            Explanation(
-                model.note ?? "Be still. When the sun is down, a soft bell rings"
-                    + (model.next.map { ". \($0.title) is next when you tap Next." } ?? "."))
+            Explanation(model.note ?? model.ending ?? "Be still. When the sun is down, a soft bell rings.")
         }
     }
 }
@@ -120,7 +118,7 @@ struct GuidedStep: View {
                     Text(model.session.clock.label(at: model.now)).font(.plain(17)).monospacedDigit()
                     LengthButtons(model: model)
                 }
-            } else if let note = model.note {
+            } else if let note = model.note ?? model.ending {
                 Explanation(note)
             }
         }

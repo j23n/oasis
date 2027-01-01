@@ -136,7 +136,10 @@ final class AppModel {
         }
         lastQuiet = run.end()
         if let time = finished?.time {
-            finished = Finished(time: time, minutes: DayFact.minutes(of: lastQuiet.map { [$0] } ?? []), entry: finished?.entry)
+            // A mood from the journal page shows here too, so that nobody replaces it without seeing it.
+            let entry = store.library.entries.first { $0.id == finished?.entry }
+            let minutes = DayFact.minutes(of: lastQuiet.map { [$0] } ?? [])
+            finished = Finished(time: time, minutes: minutes, entry: entry?.id, mood: entry?.mood)
         }
         self.run = nil
         saveQuiet()

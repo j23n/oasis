@@ -16,7 +16,6 @@ final class RunModel: Identifiable {
     let day: Day
     let reading: Content.Reading
     let guide: Content.Guide
-    let prompt: String
     let learning: VerseRef
     var words: HiddenWords
     /// Said for a moment under the title, such as what a button just did.
@@ -60,8 +59,7 @@ final class RunModel: Identifiable {
         day = store.today
         reading = Content.reading(for: look, on: day, in: store.calendar)
         guide = Content.guide(for: look)
-        prompt = Content.prompt(store.library.prompt)
-        journal = OasisCore.Entry(id: pagesEntry, title: prompt, text: "", date: now)
+        journal = OasisCore.Entry(id: pagesEntry, title: Content.prompt(store.library.prompt), text: "", date: now)
         let verse = learning ?? store.library.dueVerse(on: day) ?? reading.passage.first
         self.learning = verse
         words = HiddenWords(Bible.text(Passage(verse)) ?? "", level: .hints)
@@ -75,6 +73,11 @@ final class RunModel: Identifiable {
     /// The step waits for Start.
     var waits: Bool { step.hasClock && !isStarted }
     var next: Practice? { session.isLast ? nil : session.steps[session.index + 1] }
+    /// Said when the time of a step is over and it waits for Next.
+    var ending: String? {
+        guard isOver, let next else { return nil }
+        return "Tap Next when you are ready. \(next.title) follows."
+    }
     /// The entry that was written on the way, for the mood afterwards.
     var lastEntry: UUID? {
         store.library.entries.first { $0.id == pagesEntry || $0.id == thanksEntry }?.id
@@ -238,6 +241,8 @@ final class RunModel: Identifiable {
     private func ringOnce() {
         guard !hasRung else { return }
         hasRung = true
+        // The wait for Next isn't part of the practice. Reading and writing may take longer.
+        if step.finishesAutomatically { quiet.stop(at: now) }
         Haptics.end()
         if step.hasClock {
             sound.stop()
@@ -275,7 +280,7 @@ final class RunModel: Identifiable {
                 sound.stop()
             }
         }
-        if session.clock.isRunning, (!isOver || !session.isLast || !step.finishesAutomatically || isTyping) {
+        if session.clock.isRunning, !isOver || !step.finishesAutomatically {
             quiet.start(at: now)
             if step.hasClock, !isOver { sound.play(ambience) }
         }
@@ -298,7 +303,7 @@ final class RunModel: Identifiable {
             sound.say("\(Bible.text(reading.passage) ?? "") \(Bible.name(reading.passage)). \(reading.question)")
         case .silence: sound.say("Be still. There is nothing to say, and nothing to solve.")
         case .gratitude: sound.say("What are you thankful for?")
-        case .journaling: sound.say(prompt)
+        case .journaling: sound.say(journal.title)
         case .prayer: sound.say("Who is on your mind? Say their name, and ask one good thing for them.")
         case .learn: sound.say("\(words.words.joined(separator: " ")) \(Bible.name(learning)).")
         case .guided: sound.say("\(guide.title). Start when you are ready.")

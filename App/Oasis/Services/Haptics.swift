@@ -34,7 +34,8 @@ enum Haptics {
         do {
             if engine == nil { engine = try CHHapticEngine() }
             guard let engine else { return }
-            if !engine.isRunning { try engine.start() }
+            // It may have gone to sleep since the last breath. Starting it twice does no harm.
+            try engine.start()
             let duration = isIn ? 0.72 : 0.96
             let levels: [Float] = isIn ? [0.65, 0.85, 1.0] : [0.9, 0.65, 0.4]
             let intensity = CHHapticEventParameter(parameterID: .hapticIntensity, value: levels[0])
