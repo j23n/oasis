@@ -42,7 +42,8 @@ struct SoftButton: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(isCalm ? Color.white.opacity(0.14) : .tint, in: Capsule(style: .circular))
+                // Darker than the green behind it, which is too light at the bottom of the screen for glass.
+                .background(isCalm ? Color.forest.opacity(0.35) : .tint, in: Capsule(style: .circular))
                 .contentShape(.capsule)
         }
         .buttonStyle(Pressed())

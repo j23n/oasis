@@ -71,7 +71,7 @@ struct WatchButtonLabel: View {
         switch look {
         case .filled: isCalm ? .blush : .forest
         case .quiet: Color(0xE4E6D9)
-        case .glass: .white.opacity(0.16)
+        case .glass: .forest.opacity(0.35)
         }
     }
 }
