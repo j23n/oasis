@@ -55,7 +55,9 @@ enum WatchDemo {
         case "guided":
             app.practice(.guided)
             app.run?.toggleClock()
-        case "gratitude": app.practice(.gratitude)
+        case "gratitude":
+            app.begin(.midday)
+            while let run = app.run, run.step != .gratitude, run.advance() {}
         case "journal", "journal-on": app.practice(.journaling)
         case "prayer": app.practice(.prayer)
         case "finished", "mood", "offer", "finished-night":
