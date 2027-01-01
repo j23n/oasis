@@ -120,9 +120,9 @@ final class AppModel {
         self.watch = watch
         time = store.current
         health.startOfToday = { store.startOfToday }
+        isWelcoming = store.problem == nil && store.library.visits.isEmpty && !settings.bool(forKey: Self.welcomed)
         // What was said on the watch is written out here.
         watch?.didMerge = { [weak self] in self?.writeOut() }
-        isWelcoming = store.problem == nil && store.library.visits.isEmpty && !settings.bool(forKey: Self.welcomed)
     }
 
     private static let welcomed = "welcomed"
