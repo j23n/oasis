@@ -11,7 +11,7 @@ device=${DEVICE:-Apple Watch Series 11 (46mm)}
 
 screens=("$@")
 [ $# -gt 0 ] || screens=(
-  first-day morning midday evening night after-midnight done day breathe silence silence-on guided gratitude journal journal-on
+  first-day morning midday evening night after-midnight done verse verse-night verse-long day breathe silence silence-on guided gratitude journal journal-on
   prayer prayer-change prayer-thanks prayer-end prayer-add
   finished finished-night mood offer
 )

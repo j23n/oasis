@@ -1,9 +1,9 @@
 import OasisCore
 import SwiftUI
 
-/// The pause that fits the time. The crown turns to the whole day.
+/// The pause that fits the time. The crown turns to the day's verse, and then to the whole day.
 struct HomePages: View {
-    private enum Page { case today, day }
+    private enum Page { case today, verse, day }
 
     @Environment(WatchModel.self) private var app
     @State private var page = Page.today
@@ -11,6 +11,7 @@ struct HomePages: View {
     var body: some View {
         TabView(selection: $page) {
             TodayPage().tag(Page.today)
+            VersePage().tag(Page.verse)
             DayPage { time in
                 app.choose(time)
                 withAnimation { page = .today }
@@ -18,9 +19,13 @@ struct HomePages: View {
             .tag(Page.day)
         }
         .tabViewStyle(.verticalPage)
-        .clock(isOnDark: page == .today && Theme(app.time).isMoon)
+        .clock(isOnDark: page == .verse || (page == .today && Theme(app.time).isMoon))
         .onChange(of: app.reminders.opened) { page = .today }
-        .onAppear { if app.isDemo, WatchDemo.show == "day" { page = .day } }
+        .onAppear {
+            guard app.isDemo else { return }
+            if WatchDemo.show == "day" { page = .day }
+            if WatchDemo.show.hasPrefix("verse") { page = .verse }
+        }
     }
 }
 
@@ -46,6 +51,39 @@ private struct TodayPage: View {
 extension TimeOfDay {
     /// The trees stand on the right, so a long name takes two lines.
     var twoLines: String { title.replacingOccurrences(of: " ", with: "\n") }
+}
+
+/// The same verse as on the iPhone. A long one can be scrolled.
+private struct VersePage: View {
+    @Environment(WatchModel.self) private var app
+    @State private var words = ""
+
+    var body: some View {
+        let passage = app.reading
+        ViewThatFits(in: .vertical) {
+            verse(passage, size: 22)
+            verse(passage, size: 19)
+            ScrollView { verse(passage, size: 19).padding(.bottom, 20) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            LinearGradient(colors: [.forest, Color(0x4D6046)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+        }
+        // Finding a verse reads its whole book.
+        .task(id: passage) { words = await Task.detached { Bible.text(passage) ?? "" }.value }
+    }
+
+    private func verse(_ passage: Passage, size: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Verse for today").font(.plain(14)).foregroundStyle(Color.onForest)
+            Text(words).font(.display(size * WatchTitle.scale)).lineSpacing(2).foregroundStyle(Color.cream)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(Bible.name(passage)).font(.plain(14)).foregroundStyle(Color.onForest)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .accessibilityElement(children: .combine)
+    }
 }
 
 /// The four pauses of the day, and what can be done on its own.

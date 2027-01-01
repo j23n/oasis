@@ -1,6 +1,6 @@
 # The daily verses
 
-The verse on Today and in the scripture step comes from *Daily Light on the Daily Path*, a devotional that the Bagster family published around 1875. It has a morning and an evening page for every day of the year, February 29 included. Each page opens with one verse, and that verse is the one Oasis shows, unless it is heavy on its own. First Light and Midday Pause show the morning's, Examen and Entrust the evening's.
+The verse on Today and in the scripture step comes from *Daily Light on the Daily Path*, a devotional that the Bagster family published around 1875. It has a morning and an evening page for every day of the year, February 29 included. Each page opens with one verse, and that verse is the one Oasis shows, unless it is heavy on its own. First Light and Midday Pause show the morning's, Examen and Entrust the evening's. Today shows it with or without a reading plan, and the watch has it one turn of the crown below the pause.
 
 `Packages/OasisCore/Sources/OasisCore/DailyLight.txt` holds only the references, one line for each day: the month and day, the morning's passage and the evening's, separated by tabs.
 
