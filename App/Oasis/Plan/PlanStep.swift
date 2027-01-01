@@ -141,7 +141,8 @@ struct PassageText: View {
         for verse in verses {
             if !text.characters.isEmpty { text += AttributedString(" ") }
             if !verse.continues {
-                var number = AttributedString("\(verse.number)\u{2009}")
+                // The word joiner keeps a number on the line of its verse. A thin space alone can end a line.
+                var number = AttributedString("\(verse.number)\u{2009}\u{2060}")
                 number.font = .plain(13)
                 number.foregroundColor = .soft
                 number.baselineOffset = size * 0.28
