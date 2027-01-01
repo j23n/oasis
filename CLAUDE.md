@@ -26,6 +26,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 - **It never scolds.** No streaks, no counts of missed days, nothing that wilts. Texts are warm, short and hopeful, and leave room for people who doubt.
 - **Cream paper, white cards, forest green,** with one filled button on a screen. The time of day changes only the sky over the oasis. Steps with closed eyes are dark green. Serif for what is read, sans serif for the rest.
 - A timer never advances to another practice by itself. The current step waits for Next. A final practice can still finish on its own, and nobody is cut off while reading or typing.
+- Praying has no end by the clock. Oasis asks once about a prayer whose time is over, and never shows how long ago a name came up.
 - A step vibrates at its start and end, always. Only the breaths have a switch.
 - The words of the Bible always come from the Bible text, never from `Content.swift`. Lines that a guide speaks may quote it.
 - A reminder is only a nudge to begin. It never lists the steps or the minutes.

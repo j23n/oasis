@@ -145,6 +145,59 @@ final class OasisUITests: XCTestCase {
         see("The river path was empty.")
     }
 
+    func testPraysForAFewPeople() {
+        demo("prayer")
+        see("Ruth. Say their name, and ask for a calm mind")
+        see("Name 1 of 3")
+        tap("Next name")
+        see("Dad. Say their name, and ask for patience")
+        tap("Something changed")
+        see("How is Dad now?")
+        tap("Not now")
+        see("Dad. Say their name")
+        tap("Next name")
+        see("Our street. Say their name, and ask for one good thing")
+        tap("Amen")
+        see("Anyone else on your mind?")
+        tap("Add someone")
+        let name = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Name' AND elementType IN {49, 52}")).firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Jonas")
+        tap("Just today")
+        see("Jonas comes up in today’s pauses.")
+        tap("Add")
+        see("Jonas. Say their name")
+        tap("Amen")
+        tap("Finish")
+        tap("Journal")
+        tap("People")
+        see("Jonas")
+    }
+
+    func testGivesThanksForAnAnsweredPrayer() {
+        demo("prayer-change")
+        see("How is Ruth now?")
+        tap("It was answered, Give thanks, and keep it if you like")
+        see("Thank God for it")
+        let words = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == 'What happened' AND elementType IN {49, 52}")).firstMatch
+        words.tap()
+        words.typeText("She called from the train.")
+        tap("Amen")
+        see("Dad. Say their name")
+        tap("Leave this pause")
+        tap("Journal")
+        tap("Entries")
+        see("Thankful for Ruth")
+        tap("People")
+        tap("Ruth")
+        see("She called from the train.")
+        tap("Pray for Ruth again")
+        tap("Keep praying")
+        see("You ask for")
+    }
+
     func testBookmarksAndLearnsAVerse() {
         demo("bible")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Verse 4.'")).firstMatch.tap()
@@ -270,7 +323,7 @@ final class OasisUITests: XCTestCase {
         // One run lists everything that it finds.
         continueAfterFailure = true
         let screens = [
-            "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "finished", "journal", "journal-day", "entries",
+            "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "prayer-change", "prayer-thanks", "finished", "journal", "journal-day", "entries", "people", "person", "prayer-add",
             "mood", "mood-words", "bible", "verse", "bookmarks", "memorize", "settings", "health", "welcome",
         ]
         for screen in screens {

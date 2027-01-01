@@ -12,8 +12,8 @@ device=${DEVICE:-iPhone 17}
 screens=("$@")
 [ $# -gt 0 ] || screens=(
   welcome welcome-2 welcome-3 welcome-4 first-day morning midday evening night after-midnight edit check-in breathe scripture
-  silence gratitude journaling journaling-day prayer learn guided finished finished-night finished-offer journal journal-day journal-walk
-  journal-ask entries entry mood mood-words mood-causes bible bible-long books verse search bookmarks memorize settings health
+  silence gratitude journaling journaling-day prayer prayer-end prayer-change prayer-thanks learn guided finished finished-night finished-offer journal journal-day journal-walk
+  journal-ask entries entry people person prayer-add mood mood-words mood-causes bible bible-long books verse search bookmarks memorize settings health
 )
 
 make project

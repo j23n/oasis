@@ -154,6 +154,8 @@ struct OasisScene: View {
 struct CalmSun: View {
     let height: Double
     var water: CGFloat = 70
+    /// Written in the sun.
+    var name = ""
 
     var body: some View {
         GeometryReader { space in
@@ -166,6 +168,7 @@ struct CalmSun: View {
                             startRadius: 0, endRadius: radius * 1.6))
                         .frame(width: radius * 3.2, height: radius * 3.2)
                     Circle().fill(Color.blush).frame(width: radius * 2, height: radius * 2)
+                    SunName(name: name, radius: radius)
                 }
                 .position(x: space.size.width / 2, y: base - height * scale)
                 .frame(width: space.size.width, height: base)
@@ -177,6 +180,50 @@ struct CalmSun: View {
                     .offset(x: space.size.width / 2 - 65, y: base + 10)
             }
         }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A name that fits in the sun.
+private struct SunName: View {
+    let name: String
+    let radius: CGFloat
+
+    var body: some View {
+        Text(name)
+            .font(.display(46))
+            .tracking(-0.7)
+            .lineLimit(name.contains(" ") ? 2 : 1)
+            .minimumScaleFactor(0.3)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color.forest)
+            .frame(width: radius * 1.6, height: radius * 1.1)
+    }
+}
+
+/// A golden sun over the water, for a prayer that was answered.
+struct ThanksScene: View {
+    let name: String
+
+    var body: some View {
+        GeometryReader { space in
+            let theme = Theme(.midday), base = space.size.height * 0.78, radius = space.size.height * 0.3
+            ZStack(alignment: .topLeading) {
+                LinearGradient(colors: theme.sky, startPoint: .top, endPoint: .bottom)
+                ZStack {
+                    Circle().fill(theme.sun.opacity(0.24)).frame(width: radius * 2.4, height: radius * 2.4)
+                    Circle().fill(theme.sun).frame(width: radius * 2, height: radius * 2)
+                    SunName(name: name, radius: radius)
+                }
+                .position(x: space.size.width / 2, y: base - radius * 0.78)
+                theme.water.frame(height: space.size.height - base).offset(y: base)
+                Ripples()
+                    .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    .frame(width: 130, height: 36)
+                    .offset(x: space.size.width / 2 - 65, y: base + 10)
+            }
+        }
+        .clipShape(.rect(cornerRadius: Theme.corner))
         .accessibilityHidden(true)
     }
 }

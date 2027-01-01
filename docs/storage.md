@@ -4,19 +4,21 @@ Everything is in one file, `library.json`, in the app's Application Support fold
 
 | Key | What it is |
 | --- | --- |
-| `version` | 1. An app that finds a higher number changes nothing and asks to be updated. |
+| `version` | 2. An app that finds a higher number changes nothing and asks to be updated. |
 | `checkIns` | For each time of day: `minute` after midnight, `steps` in order, `minutes` for steps whose length was changed, `reminds`, `speaks` |
 | `name` | How the app greets the person, if they gave one |
 | `visits` | Finished pauses, as `day` ("2026-12-27") and `time`. One from after midnight has the day before, until 4 AM |
 | `entries` | The journal: `id`, `title`, `text`, `date`, and if there are any `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
 | `draft` | What is being written in the journal, like an entry |
-| `prayers` | Names to pray for, and if the prayer was `answered` |
+| `prayers` | The people to pray for: `id`, `name`, and their `prayers` from the first to the latest. Only the latest can be open. Each has `id`, `ask` (may be empty), `span` (`today`, `while`, `until`, `always`), and if there are any `until` (the last day it comes up), `asked` (the day Oasis asked how it is), `prayed` (when it last came up, only to choose who is next), `outcome` (`answered`, `rested`), `ended` (the day) and `note` |
 | `highlights` | The bookmarks: a color (`joy`, `peace`, `growth`, `love`) for each verse, such as `"PSA.23.3": "peace"` |
 | `learning` | The bookmarks to learn by heart, with `level` and the day each is `due` |
 | `place` | Where the Bible was open |
 | `bibleTextSize`, `ambience`, `prompt` | The text size, the background sound, and which prompt is next |
 
 Earlier versions also wrote `saved`, a list of verses without a color. They open as `joy` bookmarks, and so does a verse in `learning` that has no color.
+
+Version 1 kept only a name and `answered` for each person. Such a name opens as a prayer for a while, and its four weeks start when the prayers are first shown.
 
 Verses are written as book, chapter and verse, with the book codes of USFM.
 
