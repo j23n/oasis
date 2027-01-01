@@ -16,3 +16,5 @@ Each line of a file is one of these:
 | `16+` | The rest of verse 16, after a heading |
 
 Inside a verse, `⏎` starts a new line of poetry, and a tab after it means that the line is indented.
+
+A verse shown outside the Bible's own pages leaves out a quotation mark whose partner is in another verse (`Bible.pairedQuotes`). The files keep them all.

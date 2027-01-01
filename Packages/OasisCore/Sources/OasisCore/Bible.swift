@@ -167,9 +167,41 @@ public enum Bible {
 
     public static func name(_ verse: VerseRef) -> String { name(Passage(verse)) }
 
+    /// The passage on its own. Quotation marks whose partner is in another verse are left out.
     public static func text(_ passage: Passage) -> String? {
         guard let chapter = chapter(passage.first.book, passage.first.chapter) else { return nil }
         let parts = passage.verses.compactMap { chapter.text(of: $0.verse) }
-        return parts.isEmpty ? nil : parts.joined(separator: " ")
+        return parts.isEmpty ? nil : pairedQuotes(parts.joined(separator: " "))
+    }
+
+    /// The text without the quotation marks that open or close a speech going on outside it.
+    static func pairedQuotes(_ text: String) -> String {
+        let characters = Array(text)
+        var double: [Int] = [], single: [Int] = [], unpaired: Set<Int> = []
+        var index = 0
+        while index < characters.count {
+            switch characters[index] {
+            case "“": double.append(index)
+            case "‘": single.append(index)
+            case "”": if double.popLast() == nil { unpaired.insert(index) }
+            case "’":
+                let next = index + 1 < characters.count ? characters[index + 1] : " "
+                let followsLetter = index > 0 && characters[index - 1].isLetter
+                if followsLetter, next.isLetter || single.isEmpty { break } // an apostrophe
+                if single.popLast() != nil { break }
+                if next == "’" { // The text has a few of these for ”.
+                    if double.popLast() == nil { unpaired.formUnion([index, index + 1]) }
+                    index += 1
+                } else {
+                    unpaired.insert(index)
+                }
+            default: break
+            }
+            index += 1
+        }
+        unpaired.formUnion(double + single)
+        guard !unpaired.isEmpty else { return text }
+        return String(characters.indices.filter { !unpaired.contains($0) }.map { characters[$0] })
+            .trimmingCharacters(in: .whitespaces)
     }
 }

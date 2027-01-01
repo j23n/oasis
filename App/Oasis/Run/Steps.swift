@@ -144,21 +144,18 @@ private struct LengthButtons: View {
 }
 
 struct ScriptureStep: View {
-    let reading: Content.Reading
+    let reading: Passage
 
     var body: some View {
-        let text = Bible.text(reading.passage) ?? ""
+        let text = Bible.text(reading) ?? ""
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 18) {
-                    Title(text, size: text.count > 240 ? 25 : text.count > 90 ? 30 : 37).foregroundStyle(Color.forest)
-                    Text(Bible.name(reading.passage)).font(.plain(15, .semibold)).foregroundStyle(Color.goldText)
-                }
-                .frame(maxWidth: .infinity, minHeight: 264, alignment: .leading)
-                .padding(26)
-                .card()
-                Text(reading.question).font(.plain(18)).lineSpacing(5).padding(.horizontal, 6)
+            VStack(alignment: .leading, spacing: 18) {
+                Title(text, size: text.count > 240 ? 25 : text.count > 90 ? 30 : 37).foregroundStyle(Color.forest)
+                Text(Bible.name(reading)).font(.plain(15, .semibold)).foregroundStyle(Color.goldText)
             }
+            .frame(maxWidth: .infinity, minHeight: 264, alignment: .leading)
+            .padding(26)
+            .card()
             .padding(.horizontal, Theme.margin)
             .padding(.vertical, 20)
         }
