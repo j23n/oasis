@@ -113,6 +113,7 @@ struct PlanView: View {
 /// Every plan. None has dates.
 struct ChoosePlanView: View {
     @Environment(OasisStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// How long a reading is, to count them.
     let minutes: Int
     let back: (() -> Void)?
@@ -171,8 +172,11 @@ struct ChoosePlanView: View {
 
     private func row(_ plan: Plan) -> some View {
         let isHere = plan.id == store.library.plan?.id && store.library.planNext != nil
+        // Next to large words there is no room for the note, and "Testament" would break.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
         return Button { choose(plan) } label: {
-            HStack(spacing: 12) {
+            layout {
                 words(plan.title, plan.about)
                 Text(isHere ? "You’re here" : note(plan))
                     .font(.plain(14, isHere ? .semibold : .regular))
