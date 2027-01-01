@@ -27,7 +27,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 - **Cream paper, white cards, forest green,** with one filled button on a screen. The time of day changes only the sky over the oasis. Steps with closed eyes are dark green. Serif for what is read, sans serif for the rest.
 - A timer never advances to another practice by itself. The current step waits for Next. A final practice can still finish on its own, and nobody is cut off while reading or typing.
 - A step vibrates at its start and end, always. Only the breaths have a switch.
-- The words of the Bible always come from the Bible text, never from `Content.swift`. Lines that a guide speaks may quote it.
+- The words of the Bible always come from the Bible text, never from `Content.swift`. The daily verse is a reference from `DailyLight.txt` ([docs/daily-light.md](docs/daily-light.md)). Lines that a guide speaks may quote it.
 - A reminder is only a nudge to begin. It never lists the steps or the minutes.
 - The app asks for notifications and for saving to Apple Health only after a finished pause or in the settings, once. It asks to read the day only in the journal.
 - Apple Health gets one entry for a whole session, as long as the time that was really spent (`QuietTime`), and moods that someone chose. What is read there is shown in the journal and not kept, except for the one fact that someone adds to an entry. It never goes into a log.

@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [.library(name: "OasisCore", targets: ["OasisCore"])],
     targets: [
-        .target(name: "OasisCore", resources: [.copy("Bible")]),
+        .target(name: "OasisCore", resources: [.copy("Bible"), .copy("DailyLight.txt")]),
         .testTarget(name: "OasisCoreTests", dependencies: ["OasisCore"]),
     ]
 )

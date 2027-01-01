@@ -33,7 +33,7 @@ final class OasisUITests: XCTestCase {
         see("Paused")
         tap("Continue")
         tap("Next")
-        see("What happens when you stop")
+        see("I have told you these things")
         tap("Next")
         XCTAssertFalse(app.buttons["Next"].exists, "Silence waits for Start.")
         tap("Start")
@@ -225,14 +225,13 @@ final class OasisUITests: XCTestCase {
         // the card has at least 4.9.
         "midday": [
             "Verse for today",
-            "“Be still and know that I am God; I will be exalted among the nations, I will be exalted over the earth.”",
+            "I have told you these things so that in Me you may have peace. In the world you will have tribulation. But take courage; I have overcome the world!",
         ],
         "night": [
             "Verse for today",
-            "If I say, “Surely the darkness will hide me, and the light become night around me”— even the darkness is not dark to You, but the night shines like the day, for darkness is as light to You.",
+            "Who will bring any charge against God’s elect? It is God who justifies.",
+            "Romans 8:33",
         ],
-        // 29271F on F2EEE2: 12.9
-        "scripture": ["What happens when you stop for a moment?"],
         // 29271F on F6F2E9: 13.4. iOS puts a narrow space before PM.
         "finished": ["Next is Examen, at 6:00\u{202F}PM. If you miss it, nothing wilts."],
         // 2E3D2B on FFFFFF: 11.5
