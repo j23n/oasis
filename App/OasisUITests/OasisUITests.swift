@@ -58,14 +58,17 @@ final class OasisUITests: XCTestCase {
         see("The first warm day")
     }
 
-    /// Breath takes a minute, and then the next step comes by itself.
-    func testMovesOnByItself() {
+    /// Breath takes a minute, and then waits for Next.
+    func testWaitsAfterATimerEnds() {
         demo("breathe-silence")
         tap("Begin, 2 minutes")
         see("Breathe in")
-        let label = NSPredicate(format: "label BEGINSWITH 'Step 2 of 2, Silence'")
-        XCTAssertTrue(app.descendants(matching: .any).matching(label).firstMatch.waitForExistence(timeout: 75))
-        XCTAssertTrue(app.buttons["Pause"].exists, "Silence runs without a tap.")
+        let ended = NSPredicate(format: "label CONTAINS 'Breathwork 0:00'")
+        XCTAssertTrue(app.descendants(matching: .any).matching(ended).firstMatch.waitForExistence(timeout: 75))
+        see("Step 1 of 2, Breathwork")
+        tap("Next")
+        see("Step 2 of 2, Silence")
+        XCTAssertTrue(app.buttons["Start"].exists, "Silence waits for Start.")
     }
 
     /// At 0:40 it is still the day before, and its last pause waits.
@@ -116,6 +119,26 @@ final class OasisUITests: XCTestCase {
         see("How do you feel right now?")
         tap("Done")
         tap("Save")
+        see("38 minute walk")
+        see("Slightly pleasant")
+        see("The river path was empty.")
+    }
+
+    func testWritesInASessionJournal() {
+        demo("journaling-day")
+        see("From your day")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS '38 minute walk'")).firstMatch.tap()
+        see("What did you notice on the way?")
+        let words = app.textViews["Your entry"]
+        words.tap()
+        words.typeText("The river path was empty.")
+        tap("Save")
+        tap("Mood")
+        see("How do you feel right now?")
+        tap("Done")
+        tap("Finish")
+        tap("Journal")
+        tap("Entries")
         see("38 minute walk")
         see("Slightly pleasant")
         see("The river path was empty.")

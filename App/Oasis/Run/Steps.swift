@@ -79,7 +79,7 @@ struct BreatheStep: View {
 
     private var hint: String {
         if let note = model.note { return note }
-        if let next = model.next, model.session.clock.left(at: model.now) <= 10 { return "\(next.title) comes next, by itself." }
+        if let next = model.next, model.session.clock.left(at: model.now) <= 10 { return "\(next.title) comes next when you tap Next." }
         return reduceMotion ? "Slow breaths, in your own time." : "Follow the sun as it rises and sinks."
     }
 }
@@ -100,7 +100,7 @@ struct SilenceStep: View {
             }
             Explanation(
                 model.note ?? "Be still. When the sun is down, a soft bell rings"
-                    + (model.next.map { " and \($0.title.lowercased()) follows." } ?? "."))
+                    + (model.next.map { ". \($0.title) is next when you tap Next." } ?? "."))
         }
     }
 }

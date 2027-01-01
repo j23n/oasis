@@ -36,7 +36,7 @@ struct RunView: View {
             }
         }
         .onChange(of: model.thanks) { model.keepWords() }
-        .onChange(of: model.pages) { model.keepWords() }
+        .onChange(of: model.journal) { model.keepWords() }
         .onChange(of: isWriting) { model.isTyping = isWriting }
     }
 
@@ -73,7 +73,15 @@ struct RunView: View {
         case .scripture: ScriptureStep(reading: model.reading)
         case .silence: SilenceStep(model: model)
         case .gratitude: WritingStep(title: "What are you thankful for?", text: $model.thanks, isWriting: $isWriting)
-        case .journaling: WritingStep(title: model.prompt, text: $model.pages, isWriting: $isWriting)
+        case .journaling:
+            JournalWriter(
+                entry: $model.journal, isFocused: $isWriting, moodPlace: .session,
+                changePrompt: model.anotherJournalPrompt, removeFact: model.dropJournalFact, saveIsFilled: false,
+                save: {
+                    isWriting = false
+                    model.keepWords()
+                    model.store.saveNow()
+                })
         case .prayer: PrayerStep(name: $model.person, isWriting: $isWriting, prayers: model.store.library.prayers)
         case .learn: LearnStep(words: $model.words, verse: model.learning)
         case .guided: GuidedStep(model: model)
@@ -84,7 +92,7 @@ struct RunView: View {
         VStack(spacing: 14) {
             if model.session.steps.count > 1 {
                 if !isWriting { progress }
-            } else if model.step.movesOn, !model.step.hasClock {
+            } else if model.step.showsTimeLeft, !model.step.hasClock {
                 timeLeft
             }
             MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
@@ -116,7 +124,7 @@ struct RunView: View {
                 HStack(spacing: 5) {
                     Image(systemName: item < index ? "checkmark" : step.icon).font(.system(size: 13, weight: .medium))
                     if isNow {
-                        Text(step.movesOn && !model.waits ? "\(step.title) \(model.session.clock.label(at: model.now))" : step.title)
+                        Text(step.showsTimeLeft && !model.waits ? "\(step.title) \(model.session.clock.label(at: model.now))" : step.title)
                             .font(.plain(14, .semibold))
                             .monospacedDigit()
                             .lineLimit(1)
@@ -133,6 +141,6 @@ struct RunView: View {
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement()
         .accessibilityLabel("Step \(index + 1) of \(model.session.steps.count), \(model.step.title)")
-        .accessibilityValue(model.step.movesOn && !model.waits ? "\(Wording.time(model.session.clock.left(at: model.now))) left" : "")
+        .accessibilityValue(model.step.showsTimeLeft && !model.waits ? "\(Wording.time(model.session.clock.left(at: model.now))) left" : "")
     }
 }

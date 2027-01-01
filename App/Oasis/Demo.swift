@@ -10,7 +10,7 @@ enum Demo {
         let show = arguments.string(forKey: "show") ?? "midday"
         let hour = switch show {
         case "first-day", "morning", "gratitude", "prayer": 7
-        case "evening", "journaling": 18
+        case "evening", "journaling", "journaling-day": 18
         case "night", "guided", "finished-night": 21
         case "after-midnight": 0
         default: 12
@@ -88,7 +88,7 @@ enum Demo {
         case "scripture": app.practice(.scripture)
         case "silence": app.practice(.silence)
         case "gratitude": app.practice(.gratitude)
-        case "journaling": app.practice(.journaling)
+        case "journaling", "journaling-day": app.practice(.journaling)
         case "prayer": app.practice(.prayer)
         case "learn": app.practice(.learn)
         case "guided": app.practice(.guided)
@@ -119,7 +119,7 @@ enum Demo {
 
     /// What the search starts with in the pictures.
     static var query: String { show == "search" ? "quiet waters" : "" }
-    static var showsDay: Bool { show == "journal-day" || show == "journal-ask" }
+    static var showsDay: Bool { show == "journal-day" || show == "journal-ask" || show == "journaling-day" }
     static var moodStep: Int { show == "mood-words" ? 1 : show == "mood-causes" ? 2 : 0 }
     /// "welcome" to "welcome-4"
     static var welcomePage: Int { show.hasPrefix("welcome-") ? (Int(show.suffix(1)) ?? 1) - 1 : 0 }

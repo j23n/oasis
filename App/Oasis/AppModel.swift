@@ -37,8 +37,8 @@ final class AppModel {
         }
     }
 
-    /// What a mood belongs to: what is being written, or the pause that was just finished.
-    enum MoodFor { case draft, pause }
+    /// What a mood belongs to: what is being written, the open pause, or the pause that was just finished.
+    enum MoodFor { case draft, session, pause }
 
     /// A finished pause, to show its tree.
     struct Finished: Equatable {
@@ -185,6 +185,9 @@ final class AppModel {
     func set(_ mood: Mood, for place: MoodFor) {
         switch place {
         case .draft: draft.mood = mood
+        case .session:
+            guard let run else { return }
+            run.journal.mood = mood
         case .pause:
             guard var finished else { return }
             finished.mood = mood
