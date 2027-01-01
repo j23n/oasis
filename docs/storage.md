@@ -5,7 +5,7 @@ Everything but the sounds is in one file, `library.json`, in the app's Applicati
 | Key | What it is |
 | --- | --- |
 | `version` | 2. An app that finds a higher number changes nothing and asks to be updated. |
-| `checkIns` | For each time of day: `minute` after midnight, `steps` in order, `minutes` for steps whose length was changed, `reminds`, `speaks` |
+| `checkIns` | For each time of day: `minute` after midnight, `steps` in order, `minutes` for steps whose length was changed, `reminds`, `speaks`, and `followsPlan` if its Scripture reads the plan |
 | `name` | How the app greets the person, if they gave one |
 | `visits` | Finished pauses, as `day` ("2026-12-27") and `time`. One from after midnight has the day before, until 4 AM |
 | `entries` | The journal: `id`, `kind` (`journal` or `gratitude`), `title`, `text`, `date`, and if there are any `recording` (`file` and its length in `seconds`), `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
@@ -15,6 +15,8 @@ Everything but the sounds is in one file, `library.json`, in the app's Applicati
 | `learning` | The bookmarks to learn by heart, with `level` and the day each is `due` |
 | `place` | Where the Bible was open |
 | `bibleTextSize`, `ambience`, `prompt` | The text size, the background sound, and which prompt is next |
+| `plan` | The reading plan that is open: a book's code, `gospels`, `new-testament`, `bible` or `bible-mixed`. Missing without one |
+| `planPlaces` | For each plan that was begun: `next`, the verse to go on from (missing when the plan is finished), `last`, what was read last, and its `day` |
 
 The recordings are in the folder `Recordings` beside it, as AAC sound in `.m4a` files that are named by a UUID. They have the same protection. An entry may have a recording and no text. When an entry or its recording is deleted, the file goes as soon as the library is saved.
 

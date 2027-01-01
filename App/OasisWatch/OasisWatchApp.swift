@@ -23,9 +23,9 @@ struct WatchRootView: View {
             } else if let run = app.run {
                 NavigationStack { WatchRunView(run: run) { app.endRun(isDone: $0) } }.id(run.id).transition(.opacity)
             } else if let finished = app.finished {
-                FinishedView(finished: finished).transition(.opacity)
+                NavigationStack { FinishedView(finished: finished) }.transition(.opacity)
             } else {
-                HomePages().transition(.opacity)
+                NavigationStack { HomePages() }.transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.35), value: app.run?.id)

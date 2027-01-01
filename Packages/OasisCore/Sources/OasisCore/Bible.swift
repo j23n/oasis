@@ -159,10 +159,14 @@ public enum Bible {
 
     /// "Psalm 23:1–3"
     public static func name(_ passage: Passage) -> String {
+        "\(book(passage.first.book)?.chapterName ?? passage.first.book) \(range(passage))"
+    }
+
+    /// "23:1–3"
+    public static func range(_ passage: Passage) -> String {
         let first = passage.first
-        let name = book(first.book)?.chapterName ?? first.book
         let end = passage.count > 1 ? "–\(first.verse + passage.count - 1)" : ""
-        return "\(name) \(first.chapter):\(first.verse)\(end)"
+        return "\(first.chapter):\(first.verse)\(end)"
     }
 
     public static func name(_ verse: VerseRef) -> String { name(Passage(verse)) }

@@ -134,15 +134,22 @@ import Testing
         library.tidyPrayers(on: today, in: calendar)
         try disk.save(library)
 
-        func parts(_ data: Data) throws -> NSMutableDictionary {
-            var all = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-            // Version 1 knew gratitude by its title, and wrote no kind.
-            func withoutKind(_ entry: [String: Any]) -> [String: Any] { entry.filter { $0.key != "kind" } }
-            all["entries"] = try #require(all["entries"] as? [[String: Any]]).map(withoutKind)
-            all["draft"] = withoutKind(try #require(all["draft"] as? [String: Any]))
-            return NSMutableDictionary(dictionary: all.filter { $0.key != "version" && $0.key != "prayers" })
+        // Newer versions may add keys, but each old value stays.
+        func lost(_ old: Any, _ new: Any?, at path: String) -> [String] {
+            if let old = old as? [String: Any] {
+                let new = new as? [String: Any]
+                return old.flatMap { lost($0.value, new?[$0.key], at: "\(path).\($0.key)") }
+            }
+            if let old = old as? [Any] {
+                guard let new = new as? [Any], new.count == old.count else { return [path] }
+                return zip(old, new).enumerated().flatMap { lost($1.0, $1.1, at: "\(path).\($0)") }
+            }
+            return (old as? NSObject) == (new as? NSObject) ? [] : [path]
         }
-        #expect(try parts(Data(contentsOf: disk.url)) == parts(Data(file.utf8)))
+        var old = try #require(JSONSerialization.jsonObject(with: Data(file.utf8)) as? [String: Any])
+        old["version"] = nil
+        old["prayers"] = nil
+        #expect(try lost(old, JSONSerialization.jsonObject(with: Data(contentsOf: disk.url)), at: "file") == [])
         #expect(try disk.load() == library)
         #expect(library.entries.map(\.kind) == [.journal, .gratitude])
         #expect(library.prayers.map(\.name) == ["Ruth", "Dad", "Our street"])

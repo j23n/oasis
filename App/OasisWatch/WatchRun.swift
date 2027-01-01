@@ -22,7 +22,7 @@ final class WatchRun: Identifiable {
 
     @ObservationIgnored private let store: OasisStore
     @ObservationIgnored private let phone: PhoneLink
-    @ObservationIgnored private let runtime = Runtime()
+    @ObservationIgnored private let runtime: Runtime?
     @ObservationIgnored private var quiet = QuietTime()
     @ObservationIgnored private var hasRung = false
     @ObservationIgnored private var isAway = false
@@ -39,11 +39,15 @@ final class WatchRun: Identifiable {
         prompt = Content.prompt(store.library.prompt)
         recorder = Recorder(isDemo: isDemo)
         prayers = WatchPrayers(people: people, phone: phone, day: store.today)
-        runtime.left = { [weak self] in self?.leave() }
+        // The system would open the app again between two pictures.
+        runtime = isDemo ? nil : Runtime()
+        runtime?.left = { [weak self] in self?.leave() }
     }
 
     var step: Practice { session.step }
     var isRunning: Bool { session.clock.isRunning }
+    /// Dark for closed eyes, paper to read and choose.
+    var isCalm: Bool { step == .prayer ? prayers.isCalm : step.isCalm }
     var isOver: Bool { session.clock.isOver(at: now) }
     /// The step waits for Start.
     var waits: Bool { step.hasClock && !isRunning && session.clock.elapsed(at: now) == 0 }
@@ -51,7 +55,7 @@ final class WatchRun: Identifiable {
     var liveNow: Date { store.now }
 
     func begin() {
-        runtime.start()
+        runtime?.start()
         enterStep()
     }
 
@@ -162,10 +166,10 @@ final class WatchRun: Identifiable {
         if isRunning, !isOver { session.clock.pause(at: now) }
     }
 
-    func leaveForeground() { if !runtime.isRunning { leave() } }
+    func leaveForeground() { if runtime?.isRunning != true { leave() } }
 
     func enterForeground() {
-        runtime.start()
+        runtime?.start()
         guard isAway else { return }
         isAway = false
         now = store.now
@@ -180,7 +184,7 @@ final class WatchRun: Identifiable {
         keepRecording()
         prayers.end()
         quiet.stop(at: store.now)
-        runtime.stop()
+        runtime?.stop()
         store.saveNow()
         return quiet.toSave
     }

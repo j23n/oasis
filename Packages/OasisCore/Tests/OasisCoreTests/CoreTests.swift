@@ -212,6 +212,10 @@ var today: Day { Day(now, in: calendar) }
         library.bookmark(VerseRef("JHN", 3, 16))
         library.learn(VerseRef("PSA", 23, 1), today: today)
         library.ambience = .rain
+        midday.followsPlan = true
+        library.update(midday)
+        library.choose(.gospels)
+        library.read(Passage("MAT", 1, 1, through: 17), on: today)
         #expect(try Library.decode(library.encoded()) == library)
     }
 

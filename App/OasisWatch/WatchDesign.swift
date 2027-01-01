@@ -1,5 +1,29 @@
 import OasisCore
 import SwiftUI
+import WatchKit
+
+/// A title in the size for a 46 mm watch. It is smaller on a smaller watch, and when there is little room.
+struct WatchTitle: View {
+    /// How much smaller than the 46 mm watch this one is.
+    static let scale = min(1, max(0.8, WKInterfaceDevice.current().screenBounds.width / 208))
+
+    let text: String
+    let size: CGFloat
+
+    init(_ text: String, size: CGFloat) {
+        self.text = text
+        self.size = size * Self.scale
+    }
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            Title(text, size: size)
+            Title(text, size: size * 0.85)
+            Title(text, size: size * 0.7)
+        }
+        .layoutPriority(1)
+    }
+}
 
 /// The one filled button of a screen.
 struct WatchButton: View {
@@ -94,6 +118,9 @@ struct WatchRound: View {
 }
 
 extension View {
+    /// The system's clock is white, which can't be read on paper. Only a navigation stack can change it.
+    func clock(isOnDark: Bool) -> some View { toolbarColorScheme(isOnDark ? .dark : .light, for: .navigationBar) }
+
     /// The words start under the clock, and the buttons sit in the round corners.
     func watchMargins() -> some View {
         padding(.horizontal, 9).padding(.bottom, 9).ignoresSafeArea(.container, edges: .bottom)
@@ -106,15 +133,17 @@ struct WatchScene: View {
     let visits: Int
     /// Where the tree and the sun are, as a part of the width.
     var place: CGFloat = 0.72
+    /// A button at the bottom covers the water.
+    var showsWater = false
 
     var body: some View {
         GeometryReader { space in
-            let theme = Theme(time), width = space.size.width, side = width / 208, ground = space.size.height * 0.24
+            let theme = Theme(time), width = space.size.width, side = width / 208, ground: CGFloat = 60
             let room = space.size.height - ground, height = room * 0.58
             let scale = min(visits > 0 ? 0.62 : 1.1, height / time.tree.height(visits: visits))
             Landscape(
-                theme: theme, x: width * (theme.isMoon ? 0.42 : place), height: room * (theme.isMoon ? 0.38 : 0.4),
-                radius: (theme.isMoon ? 14 : 31) * side, ground: ground
+                theme: theme, x: width * (theme.isMoon ? 0.42 : place), height: room * (theme.isMoon ? 0.18 : 0.4),
+                radius: (theme.isMoon ? 14 : 31) * side, ground: ground, showsWater: showsWater
             ) {
                 TreeView(tree: time.tree, visits: visits, scale: scale, theme: theme).offset(x: width * (place - 0.5))
             }

@@ -2,6 +2,11 @@ import OasisCore
 import SwiftUI
 import UIKit
 
+extension Library {
+    /// How large the Bible's words are.
+    var bibleFontSize: CGFloat { [20, 25, 31][min(max(bibleTextSize, 0), 2)] }
+}
+
 /// A verse as it is set in print. SwiftUI's own text can't indent the rest of a long line of
 /// poetry, so UIKit draws this one.
 struct VerseText: UIViewRepresentable {

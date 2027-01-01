@@ -31,8 +31,8 @@ struct WatchPrayerView: View {
     private func praying(_ person: PrayerFor) -> some View {
         let ask = person.open?.ask ?? "", words = "Ask for \(ask.isEmpty ? "one good thing" : ask)"
         // With the wrist down, others could read the name.
-        return CalmPage(sun: prayers.sunIsUp || isDim ? 38 : -62, name: isDim ? "" : person.name) {
-            Title(isDim ? "Say their name" : words, size: 20).lineLimit(3).minimumScaleFactor(0.7)
+        return CalmPage(sun: prayers.sunIsUp || isDim ? 1 : 0, name: isDim ? "" : person.name) {
+            WatchTitle(isDim ? "Say their name" : words, size: 20).lineLimit(3)
                 .opacity(prayers.sunIsUp ? 1 : 0)
                 .accessibilityLabel(isDim ? "Say their name" : "\(person.name). \(words)")
         } controls: {
@@ -47,8 +47,8 @@ struct WatchPrayerView: View {
     }
 
     private var anyoneElse: some View {
-        CalmPage(sun: -62) {
-            Title("Anyone else on your mind?", size: 25)
+        CalmPage(sun: 0) {
+            WatchTitle("Anyone else on your mind?", size: 25)
         } controls: {
             VStack(spacing: 6) {
                 TextFieldLink(prompt: Text("Name")) {
@@ -85,7 +85,7 @@ struct WatchPrayerView: View {
     private func paper(_ title: String, _ text: String? = nil, @ViewBuilder _ rows: () -> some View) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 5) {
-                Title(title, size: 23).foregroundStyle(Color.forest).lineLimit(2).minimumScaleFactor(0.7).padding(.horizontal, 5)
+                WatchTitle(title, size: 23).foregroundStyle(Color.forest).lineLimit(2).padding(.horizontal, 5)
                 if let text { Text(text).font(.plain(15)).foregroundStyle(Color.soft).padding(.horizontal, 5) }
                 VStack(spacing: 5) { rows() }.padding(.top, 3)
             }
@@ -121,7 +121,7 @@ private struct WatchThanksView: View {
     var body: some View {
         let recorder = run.recorder, isRecording = recorder.state == .recording
         VStack(alignment: .leading, spacing: 6) {
-            Title(isRecording ? "What happened?" : "Thank God for it", size: 23)
+            WatchTitle(isRecording ? "What happened?" : "Thank God for it", size: 23)
                 .foregroundStyle(Color.forest).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 5)
             if isRecording {
                 RecordingControls(recorder: recorder) { prayers.finishThanks(recorder.finish()) }
