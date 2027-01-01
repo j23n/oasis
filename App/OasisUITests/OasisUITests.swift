@@ -102,6 +102,24 @@ final class OasisUITests: XCTestCase {
         see("Begin, 7 minutes")
     }
 
+    /// The tab of each pause opens it, and a pause that is done says so.
+    func testSwitchesBetweenPauses() {
+        demo("midday")
+        func tab(_ name: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ", ")).firstMatch
+        }
+        XCTAssertTrue(tab("Midday Pause").waitForExistence(timeout: 5))
+        XCTAssertTrue(tab("Midday Pause").isSelected)
+        tab("First Light").tap()
+        see("Again, ")
+        XCTAssertTrue(tab("First Light").isSelected)
+        XCTAssertFalse(tab("Midday Pause").isSelected)
+        XCTAssertEqual(tab("First Light").value as? String, "Done today")
+        tab("Entrust").tap()
+        tap("Begin, 5 minutes")
+        see("Entrust")
+    }
+
     func testChangesAPause() {
         demo("midday")
         tap("Change this pause")
