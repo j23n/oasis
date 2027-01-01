@@ -230,6 +230,7 @@ final class OasisUITests: XCTestCase {
         "night": [
             "Verse for today",
             "Who will bring any charge against God’s elect? It is God who justifies.",
+            "Romans 8:33",
         ],
         // 29271F on F6F2E9: 13.4. iOS puts a narrow space before PM.
         "finished": ["Next is Examen, at 6:00\u{202F}PM. If you miss it, nothing wilts."],
