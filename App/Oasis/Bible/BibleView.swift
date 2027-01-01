@@ -283,7 +283,7 @@ private struct VerseActions: View {
     }
 
     private var colors: some View {
-        Flow(spacing: 20) {
+        Flow(spacing: 10) {
             ForEach(BookmarkColor.allCases) { choice in
                 let isOn = color == choice
                 Button { store.change { $0.bookmark(verse, choice) } } label: {
