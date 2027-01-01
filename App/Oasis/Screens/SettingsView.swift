@@ -57,7 +57,7 @@ struct SettingsView: View {
             section("About", """
                 Oasis has no account, no ads and no tracking. What you write stays on this iPhone and in its backups. \
                 The Bible is the \(Bible.translation), which is in the public domain. \
-                The daily verses follow Daily Light on the Daily Path, a devotional from around 1875.
+                The daily verses are chosen from Daily Light on the Daily Path, a devotional from around 1875.
                 """) { LinkButton(title: "Licenses") { showsLicenses = true } }
         }
         .sheet(isPresented: $showsLicenses) { LicensesView().page() }
