@@ -122,6 +122,28 @@ import Testing
         #expect(try Library.decode(library.encoded()) == library)
     }
 
+    /// A file as version 1 wrote it, with something in each of its parts.
+    @Test mutating func losesNothingFromVersionOne() throws {
+        let file = #"{"ambience":"stream","bibleTextSize":1,"checkIns":[{"minute":405,"minutes":{},"reminds":true,"speaks":false,"steps":["breathe","scripture","prayer"],"time":"morning"},{"minute":750,"minutes":{},"reminds":true,"speaks":false,"steps":["breathe","scripture","silence","gratitude"],"time":"midday"},{"minute":1080,"minutes":{},"reminds":true,"speaks":false,"steps":["breathe","scripture","journaling"],"time":"evening"},{"minute":1290,"minutes":{},"reminds":true,"speaks":false,"steps":["breathe","gratitude","silence"],"time":"night"}],"draft":{"date":"2026-12-23T04:26:40Z","id":"9B47B789-4904-4F91-B5CA-1D5EDB314F09","text":"Half a thought","title":""},"entries":[{"date":"2026-12-23T04:26:40Z","id":"A9E69B5D-AF88-405D-9FD6-C4FC05261904","mood":{"causes":[],"pleasantness":2,"words":[]},"text":"With Mum","title":"Tea"},{"date":"2026-12-23T04:11:40Z","id":"BAAEDF64-F2AC-49DD-95BE-79788A9ED261","text":"Rain","title":"Thankful for","verse":"PSA.23.1"}],"highlights":{"JHN.3.16":"love","PSA.23.1":"joy"},"learning":[{"due":"2026-12-23","level":0,"ref":"PSA.23.1"}],"name":"Sam","place":"PSA.23.1","prayers":[{"answered":false,"id":"34AB2168-9050-48C3-AE19-A947A8AEA502","name":"Ruth"},{"answered":true,"id":"6B421D70-D78E-499F-BBBC-B4E02E9555B1","name":"Dad"},{"answered":false,"id":"12028D68-40E6-43E6-B541-9036CDE85E22","name":"Our street"}],"prompt":3,"version":1,"visits":[{"day":"2026-11-14","time":"morning"},{"day":"2026-11-14","time":"midday"},{"day":"2026-11-14","time":"evening"}]}"#
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let disk = LibraryFile(folder: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(file.utf8).write(to: disk.url)
+        library = try disk.load()
+        library.tidyPrayers(on: today, in: calendar)
+        try disk.save(library)
+
+        func parts(_ data: Data) throws -> NSMutableDictionary {
+            let all = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            return NSMutableDictionary(dictionary: all.filter { $0.key != "version" && $0.key != "prayers" })
+        }
+        #expect(try parts(Data(contentsOf: disk.url)) == parts(Data(file.utf8)))
+        #expect(try disk.load() == library)
+        #expect(library.prayers.map(\.name) == ["Ruth", "Dad", "Our street"])
+        #expect(library.prayers.map { $0.open != nil } == [true, false, true])
+    }
+
     @Test func aRoundGoesThroughTheNames() {
         let (a, b) = (UUID(), UUID())
         var round = PrayerRound(names: [a, b])

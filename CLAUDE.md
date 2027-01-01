@@ -29,7 +29,7 @@ A calm check-in app for iPhone and Apple Watch, with a Christian twist. The READ
 - A timer never advances to another practice by itself. The current step waits for Next. A final practice can still finish on its own, and nobody is cut off while reading or typing.
 - Praying has no end by the clock. Oasis asks once about a prayer whose time is over, and never shows how long ago a name came up.
 - A step vibrates at its start and end, always. Only the breaths have a switch.
-- The words of the Bible always come from the Bible text, never from `Content.swift`. Lines that a guide speaks may quote it.
+- The words of the Bible always come from the Bible text, never from `Content.swift`. The daily verse is a reference from `DailyLight.txt` ([docs/daily-light.md](docs/daily-light.md)). Lines that a guide speaks may quote it.
 - On the watch a pause leaves out Scripture and learning by heart (`CheckIn.onWatch`), and the journal is only spoken. The iPhone owns everything: it sends a `WatchSnapshot`, and the watch sends a `Handover` for each thing that was finished and keeps it until the iPhone confirms it. A handover can come twice, late or while the iPhone is locked. The names to pray for never go into the library that the watch face reads.
 - A reminder is only a nudge to begin. It never lists the steps or the minutes.
 - The app asks for notifications and for saving to Apple Health only after a finished pause or in the settings, once. It asks to read the day only in the journal.

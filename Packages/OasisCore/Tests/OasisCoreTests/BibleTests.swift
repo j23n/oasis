@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import OasisCore
 
@@ -33,20 +34,50 @@ import Testing
         #expect(Bible.name(VerseRef("1CO", 13, 4)) == "1 Corinthians 13:4")
     }
 
+    @Test func hidesQuotationMarksWithoutAPartner() {
+        #expect(Bible.text(Passage("JHN", 16, 33))?.hasSuffix("I have overcome the world!") == true)
+        #expect(Bible.text(Passage("NUM", 6, 24)) == "May the LORD bless you and keep you;")
+        #expect(Bible.text(Passage("MAT", 5, 48)) == "Be perfect, therefore, as your heavenly Father is perfect.")
+        // Pairs and apostrophes stay.
+        #expect(Bible.text(Passage("JHN", 6, 20)) == "But Jesus spoke up: “It is I; do not be afraid.”")
+        #expect(Bible.text(Passage("PSA", 24, 1))?.hasPrefix("The earth is the LORD’s, and") == true)
+        #expect(Bible.pairedQuotes("the sons’ share, he said, ‘Go.’”") == "the sons’ share, he said, ‘Go.’")
+        // The Bible's own pages keep every mark.
+        #expect(Bible.chapter("JHN", 16)?.text(of: 33)?.hasSuffix("world!”") == true)
+    }
+
     @Test func aHeadingCanInterruptAVerse() throws {
         let chapter = try #require(Bible.chapter("SNG", 1))
         #expect(chapter.verses.contains { $0.continues })
         #expect(chapter.text(of: 4)?.contains("We will rejoice") == true)
     }
 
-    @Test func everyReadingExists() {
-        for (time, readings) in Content.readings {
-            for reading in readings {
-                let chapter = Bible.chapter(reading.passage.first.book, reading.passage.first.chapter)
-                #expect(reading.passage.verses.allSatisfy { chapter?.text(of: $0.verse) != nil }, "\(time): \(Bible.name(reading.passage))")
+    @Test func dailyLightHasEveryDay() throws {
+        #expect(DailyLight.entries.count == 366)
+        var chapters: [String: [Chapter]] = [:]
+        for (day, entry) in DailyLight.entries {
+            for passage in [entry.morning, entry.evening] {
+                let book = passage.first.book
+                let found = chapters[book] ?? Bible.chapters(of: book)
+                chapters[book] = found
+                let chapter = found.first { $0.number == passage.first.chapter }
+                #expect(passage.verses.allSatisfy { chapter?.text(of: $0.verse) != nil }, "\(day): \(Bible.name(passage))")
             }
         }
-        #expect(Set(TimeOfDay.allCases.map { Content.reading(for: $0, on: today, in: calendar).passage }).count == 4)
+        let leapDay = try #require(calendar.date(from: DateComponents(year: 2028, month: 2, day: 29, hour: 12)))
+        #expect(DailyLight.entry(on: Day(leapDay, in: calendar), in: calendar) != nil)
+    }
+
+    @Test func aDayHasAMorningAndAnEveningVerse() throws {
+        let date = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 12)))
+        func readings(_ calendar: Calendar) -> [Passage] {
+            TimeOfDay.allCases.map { Content.reading(for: $0, on: Day(date, in: calendar), in: calendar) }
+        }
+        let morning = Passage("PHP", 3, 13, through: 14), evening = Passage("DEU", 31, 8)
+        #expect(readings(calendar) == [morning, morning, evening, evening])
+        var islamic = Calendar(identifier: .islamicCivil)
+        islamic.timeZone = calendar.timeZone
+        #expect(readings(islamic) == [morning, morning, evening, evening])
     }
 
     /// The guides quote the Bible, so the words have to be the translation's.
