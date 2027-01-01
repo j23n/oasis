@@ -1,13 +1,8 @@
 import OasisCore
 import SwiftUI
 
-/// A page to write on, and everything that was written.
+/// A page to write on, everything that was written, and the people to pray for.
 struct JournalView: View {
-    private enum Side: String, CaseIterable, Identifiable {
-        case write, entries
-        var id: Self { self }
-    }
-
     @Environment(AppModel.self) private var app
     @FocusState private var isWriting: Bool
 
@@ -19,15 +14,16 @@ struct JournalView: View {
                     Title("Journal").lineLimit(1).foregroundStyle(Color.forest)
                     Spacer(minLength: 12)
                     Segments(
-                        label: "View", values: Side.allCases, title: { $0.rawValue.capitalized },
-                        choice: Binding { app.isOnWhite ? .write : .entries } set: { app.isOnWhite = $0 == .write })
-                        .frame(width: 184)
+                        label: "View", values: AppModel.JournalSide.allCases, title: { $0.rawValue.capitalized },
+                        choice: $app.journalSide)
+                        .frame(width: 236)
                 }
                 .padding(.leading, 22)
                 .padding(.trailing, Theme.margin)
                 .padding(.top, 6)
             }
-            if app.isOnWhite {
+            switch app.journalSide {
+            case .write:
                 VStack(spacing: 10) {
                     JournalPage(
                         entry: $app.draft, isFocused: $isWriting, changePrompt: another, toggleGratitude: app.toggleGratitude)
@@ -38,8 +34,8 @@ struct JournalView: View {
                 }
                 .padding(.bottom, isWriting ? 10 : 0)
                 .background { JournalPaper() }
-            } else {
-                EntriesView()
+            case .entries: EntriesView()
+            case .people: PeopleView()
             }
         }
         .animation(.easeInOut(duration: 0.2), value: app.isWriting)
@@ -374,8 +370,6 @@ private struct EntriesView: View {
     @Environment(OasisStore.self) private var store
     @Environment(VoicePlayer.self) private var player
     @State private var onlyGratitude = Demo.onlyGratitude
-    @State private var isAdding = false
-    @State private var name = ""
 
     var body: some View {
         ScrollView {
@@ -386,7 +380,6 @@ private struct EntriesView: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Show")
-                if !onlyGratitude { prayers }
                 if entries.isEmpty {
                     Explanation(onlyGratitude
                         ? "What you are thankful for is kept here." : "What you write or say is kept here, and only on this iPhone.")
@@ -399,11 +392,6 @@ private struct EntriesView: View {
             .padding(.bottom, 16)
         }
         .onDisappear { player.stop() }
-        .alert("Who are you praying for?", isPresented: $isAdding) {
-            TextField("Name", text: $name)
-            Button("Add") { store.change { $0.pray(for: name) } }
-            Button("Cancel", role: .cancel) {}
-        }
     }
 
     private var entries: [OasisCore.Entry] {
@@ -441,44 +429,5 @@ private struct EntriesView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
         .contentShape(.rect)
-    }
-
-    private var prayers: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                SmallHeading("Praying for")
-                Spacer()
-                IconButton(icon: "plus", label: "Add a name", size: 16) {
-                    name = ""
-                    isAdding = true
-                }
-                .padding(.trailing, -10)
-            }
-            Flow(spacing: 8, lineSpacing: 8) {
-                ForEach(store.library.prayers) { prayer in
-                    Button { store.change { $0.toggleAnswered(prayer) } } label: {
-                        HStack(spacing: 6) {
-                            if prayer.answered { Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)) }
-                            Text(prayer.name).font(.plain(16, .medium))
-                        }
-                        .foregroundStyle(prayer.answered ? Color.sageDeep : .ink)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: Theme.touch)
-                        .background(prayer.answered ? Color.tint : .cream, in: Capsule(style: .circular))
-                        .contentShape(.capsule)
-                    }
-                    .buttonStyle(Pressed())
-                    .accessibilityValue(prayer.answered ? "Answered" : "")
-                    .contextMenu { Button("Remove", systemImage: "trash", role: .destructive) { store.change { $0.delete(prayer) } } }
-                    .accessibilityAction(named: "Remove") { store.change { $0.delete(prayer) } }
-                }
-            }
-            Text(store.library.prayers.isEmpty ? "Add the people you’d like to pray for." : "Tap a name when a prayer is answered.")
-                .font(.plain(14)).foregroundStyle(Color.soft).padding(.top, 6)
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 16)
-        .card()
     }
 }

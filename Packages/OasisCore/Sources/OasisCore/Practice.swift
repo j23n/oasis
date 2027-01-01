@@ -31,11 +31,13 @@ public enum Practice: String, Codable, CodingKeyRepresentable, CaseIterable, Sen
     /// Shows a clock, and waits for Start.
     public var hasClock: Bool { self == .silence || self == .guided }
     /// Finishes a last step when its timer ends.
-    public var finishesAutomatically: Bool { hasClock || self == .breathe || self == .prayer }
+    public var finishesAutomatically: Bool { hasClock || self == .breathe }
     /// Shows time left in the step and its progress.
     public var showsTimeLeft: Bool { finishesAutomatically }
     /// Keeps the screen on while the clock runs.
-    public var keepsAwake: Bool { finishesAutomatically }
+    public var keepsAwake: Bool { finishesAutomatically || self == .prayer }
+    /// Needs no long text, so the watch has it too.
+    public var isOnWatch: Bool { self != .scripture && self != .learn }
     /// Done with closed eyes, on a dark screen.
     public var isCalm: Bool { hasClock || self == .breathe }
 }

@@ -70,6 +70,15 @@ public struct CheckIn: Codable, Equatable, Sendable, Identifiable {
         steps.swapAt(index, index - 1)
     }
 
+    /// What the watch does of it. Reading and learning by heart stay on the iPhone. When nothing is left,
+    /// it is a pause to breathe.
+    public var onWatch: CheckIn {
+        var short = self
+        short.steps = steps.filter(\.isOnWatch)
+        if short.steps.isEmpty { short.steps = [.breathe] }
+        return short
+    }
+
     /// Moves the check-in by a number of minutes, and stops at the ends of the day.
     public mutating func shift(by minutes: Int) {
         minute = min(max(minute + minutes, 0), Self.lastMinute)

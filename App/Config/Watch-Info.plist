@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Saves the time of your pauses as mindful minutes, and your mood when you choose one.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Records what you say for your journal. It goes only to Oasis on your iPhone.</string>
+	<key>OasisGroup</key>
+	<string>group.$(OASIS_BUNDLE_ID)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>OasisDisplay-Regular.ttf</string>
+		<string>OasisText-Regular.ttf</string>
+		<string>OasisSans-Regular.ttf</string>
+		<string>OasisSansMedium-Regular.ttf</string>
+		<string>OasisSansSemiBold-Regular.ttf</string>
+	</array>
+	<key>WKApplication</key>
+	<true/>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>mindfulness</string>
+	</array>
+	<key>WKCompanionAppBundleIdentifier</key>
+	<string>$(OASIS_BUNDLE_ID)</string>
+	<key>WKRunsIndependentlyOfCompanionApp</key>
+	<true/>
+</dict>
+</plist>

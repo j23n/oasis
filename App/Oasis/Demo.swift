@@ -9,7 +9,7 @@ enum Demo {
         guard arguments.bool(forKey: "demo") else { return nil }
         let show = arguments.string(forKey: "show") ?? "midday"
         let hour = switch show {
-        case "first-day", "morning", "gratitude", "prayer": 7
+        case "first-day", "morning", "gratitude", "prayer", "prayer-end", "prayer-change", "prayer-thanks": 7
         case "evening", "journaling", "journaling-day": 18
         case "night", "guided", "finished-night": 21
         case "after-midnight": 0
@@ -82,8 +82,7 @@ enum Demo {
                 title: walk.question, text: "The river path was empty and the light was low and gold. I said the verse out loud at the bridge, and laughed at myself.",
                 date: today, mood: Mood(2, words: [.grateful]), fact: walk)
         }
-        for name in ["Ruth", "Dad", "Our street"] { library.pray(for: name) }
-        if let ruth = library.prayers.first { library.toggleAnswered(ruth) }
+        pray(show, in: &library, on: day, calendar: calendar)
         library.bookmark(VerseRef("PSA", 23, 3), .peace)
         library.bookmark(VerseRef("PSA", 23, 6))
         library.bookmark(VerseRef("ROM", 8, 38), .love)
@@ -91,6 +90,28 @@ enum Demo {
         library.practiced(VerseRef("PSA", 23, 1), remembered: true, on: day.adding(-1, in: calendar), in: calendar)
         library.practiced(VerseRef("PSA", 23, 1), remembered: true, on: day, in: calendar)
         return library
+    }
+
+    private static func pray(_ show: String, in library: inout Library, on day: Day, calendar: Calendar) {
+        func back(_ days: Int) -> Day { day.adding(-days, in: calendar) }
+        func add(_ name: String, _ ask: String, _ span: Prayer.Span, until: Day? = nil, from: Day) -> PrayerFor.ID? {
+            library.pray(for: name, ask: ask, span: span, until: until, on: from, in: calendar)
+        }
+        if let hannah = add("Hannah", "a safe birth", .aWhile, from: back(70)) {
+            library.answered(hannah, note: "", at: back(60).date(in: calendar), on: back(60))
+        }
+        if let tim = add("Tim", "a friend in the new town", .aWhile, from: back(40)) { library.rest(tim, on: back(12)) }
+        if let dad = add("Dad", "a clear word from the doctors", .aWhile, from: back(130)) {
+            library.rest(dad, on: back(110))
+            _ = add("Dad", "a good operation", .aWhile, from: back(40))
+            // Without an entry of its own in the journal.
+            library.answered(dad, note: "", at: back(30).date(in: calendar), on: back(30))
+        }
+        let isOver = show == "prayer-change" || show == "prayer-thanks"
+        _ = add("Ruth", "a calm mind at Friday’s interview", .until, until: isOver ? back(6) : back(-1), from: back(9))
+        _ = add("Dad", "patience with his new knee", .always, from: back(20))
+        _ = add("Our street", "", .aWhile, from: back(3))
+        _ = add("Marta", "", .aWhile, from: day)
     }
 
     private static func open(_ show: String, in app: AppModel) {
@@ -102,7 +123,18 @@ enum Demo {
         case "silence": app.practice(.silence)
         case "gratitude": app.practice(.gratitude)
         case "journaling", "journaling-day": app.practice(.journaling)
-        case "prayer": app.practice(.prayer)
+        case "prayer", "prayer-change": app.practice(.prayer)
+        case "prayer-end":
+            app.practice(.prayer)
+            Task { while app.run?.person != nil { await app.run?.finishName(isStill: true) } }
+        case "prayer-thanks":
+            app.practice(.prayer)
+            app.run?.giveThanks()
+        case "prayer-add": (app.tab, app.journalSide, app.sheet) = (.journal, .people, .prayer(.new))
+        case "people": (app.tab, app.journalSide) = (.journal, .people)
+        case "person":
+            (app.tab, app.journalSide) = (.journal, .people)
+            app.sheet = app.store.library.prayers.first { $0.name == "Dad" }.map { .person($0.id) }
         case "learn": app.practice(.learn)
         case "guided": app.practice(.guided)
         case "finished", "finished-offer", "finished-night":

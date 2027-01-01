@@ -12,15 +12,15 @@ device=${DEVICE:-iPhone 17}
 screens=("$@")
 [ $# -gt 0 ] || screens=(
   welcome welcome-2 welcome-3 welcome-4 first-day morning midday evening night after-midnight edit check-in breathe scripture
-  silence gratitude journaling journaling-day prayer learn guided finished finished-night finished-offer journal journal-day journal-walk
-  journal-ask journal-thanks recording recorded entries entries-thanks entry entry-voice mood mood-words mood-causes bible bible-long books verse search bookmarks memorize settings health
+  silence gratitude journaling journaling-day prayer prayer-end prayer-change prayer-thanks learn guided finished finished-night finished-offer journal journal-day journal-walk
+  journal-ask journal-thanks recording recorded entries entries-thanks entry entry-voice people person prayer-add mood mood-words mood-causes bible bible-long books verse search bookmarks memorize settings health
 )
 
 make project
 # Signed for this Mac only: without a signature the simulator has no entitlements.
 xcodebuild build -quiet -project Oasis.xcodeproj -scheme Oasis -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/Screenshots ONLY_ACTIVE_ARCH=YES \
-  ARCHS="$(uname -m)" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PRODUCT_BUNDLE_IDENTIFIER=$id
+  ARCHS="$(uname -m)" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= OASIS_BUNDLE_ID=$id
 app=.build/Screenshots/Build/Products/Debug-iphonesimulator/Oasis.app
 
 phone=$(xcrun simctl create "Oasis screenshots" "$device")

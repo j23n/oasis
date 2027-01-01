@@ -6,6 +6,7 @@ options:
   createIntermediateGroups: true
   deploymentTarget:
     iOS: "26.0"
+    watchOS: "26.0"
   # In a new clone, the team from J23N_TEAM.
   preGenCommand: make --no-print-directory signing-default
 
@@ -34,6 +35,7 @@ targets:
         buildPhase: none
     dependencies:
       - package: OasisCore
+      - target: OasisWatch
     # The number of commits, so that a later build always has a higher one.
     postBuildScripts:
       - name: Build number
@@ -63,6 +65,75 @@ targets:
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         TARGETED_DEVICE_FAMILY: "1"
 
+  # It shares the store, the reminders, the colors and the trees with the iPhone.
+  OasisWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: App/OasisWatch
+      - path: App/Oasis/Design/Scenery.swift
+      - path: App/Oasis/Design/Theme.swift
+      - path: App/Oasis/Design/Wording.swift
+      - path: App/Oasis/Services/OasisStore.swift
+      - path: App/Oasis/Services/Reminders.swift
+      - path: App/Oasis/Fonts
+      - path: App/Oasis/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: OasisCore
+      - target: OasisWatchWidgets
+    postBuildScripts:
+      - name: Build number
+        script: '"$SRCROOT/.apple-ci/build-number.sh"'
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: App/Config/Watch.entitlements
+        INFOPLIST_FILE: App/Config/Watch-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Oasis
+        PRODUCT_BUNDLE_IDENTIFIER: $(OASIS_BUNDLE_ID).watchkitapp
+        CODE_SIGN_IDENTITY: Apple Development
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        TARGETED_DEVICE_FAMILY: "4"
+
+  OasisWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: App/OasisWatchWidgets
+      - path: App/OasisWatch/WatchFolder.swift
+      - path: App/Oasis/Design/Scenery.swift
+      - path: App/Oasis/Design/Theme.swift
+    dependencies:
+      - package: OasisCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    postBuildScripts:
+      - name: Build number
+        script: '"$SRCROOT/.apple-ci/build-number.sh"'
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: App/Config/WatchWidgets.entitlements
+        INFOPLIST_FILE: App/Config/WatchWidgets-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Oasis
+        PRODUCT_BUNDLE_IDENTIFIER: $(OASIS_BUNDLE_ID).watchkitapp.widgets
+        SKIP_INSTALL: YES
+        CODE_SIGN_IDENTITY: Apple Development
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        TARGETED_DEVICE_FAMILY: "4"
+
   OasisUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -76,6 +147,14 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
 
 schemes:
+  OasisWatch:
+    build:
+      targets:
+        OasisWatch: all
+    run:
+      config: Debug
+      commandLineArguments:
+        "-demo YES": false
   Oasis:
     build:
       targets:

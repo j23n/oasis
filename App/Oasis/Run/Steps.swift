@@ -163,45 +163,6 @@ struct ScriptureStep: View {
     }
 }
 
-struct PrayerStep: View {
-    @Binding var name: String
-    var isWriting: FocusState<Bool>.Binding
-    let prayers: [PrayerFor]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Title("Who is on your mind?", size: 30).foregroundStyle(Color.forest)
-                Explanation("Say their name, and ask one good thing for them.")
-                let open = prayers.filter { !$0.answered }
-                if !open.isEmpty {
-                    Flow(spacing: 8, lineSpacing: 8) {
-                        ForEach(open) {
-                            Text($0.name).font(.plain(16)).padding(.horizontal, 16).frame(minHeight: 40)
-                                .background(Color.cream, in: Capsule(style: .circular))
-                        }
-                    }
-                }
-                TextField("Add someone to your list", text: $name, prompt: Text("Add someone to your list").foregroundStyle(Color(0x6B6552)))
-                    .font(.plain(17))
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .focused(isWriting)
-                    .submitLabel(.done)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 50)
-                    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.rule) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(22)
-            .card()
-            .padding(.horizontal, Theme.margin)
-            .padding(.vertical, 18)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-    }
-}
-
 struct LearnStep: View {
     @Binding var words: HiddenWords
     let verse: VerseRef
@@ -280,20 +241,5 @@ struct LevelPicker: View {
         case .almost: "Half of it is yours already."
         case .recall: "The whole verse, from memory."
         }
-    }
-}
-
-/// Numbers in words that read well and that VoiceOver says right.
-enum Wording {
-    static func minutes(_ count: Int) -> String { count == 1 ? "1 minute" : "\(count) minutes" }
-
-    /// "today", "tomorrow" or "in 3 days"
-    static func day(_ day: Day, in store: OasisStore) -> String {
-        let days = day.number(in: store.calendar) - store.today.number(in: store.calendar)
-        return days <= 0 ? "today" : days == 1 ? "tomorrow" : "in \(days) days"
-    }
-
-    static func time(_ seconds: TimeInterval) -> String {
-        Duration.seconds(seconds.rounded(.up)).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
     }
 }

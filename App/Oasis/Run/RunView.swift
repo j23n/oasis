@@ -3,14 +3,16 @@ import SwiftUI
 
 /// The steps of a pause, one at a time. Dark green for closed eyes, paper to read and write.
 struct RunView: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var model: RunModel
     /// True when the last step was finished, false when the person left early.
     let done: (Bool) -> Void
 
     @FocusState private var isWriting: Bool
 
-    private var isCalm: Bool { model.step.isCalm }
+    private var isCalm: Bool { model.isCalm }
     /// Gratitude is a page of the journal too.
     private var isJournal: Bool { model.step == .gratitude || model.step == .journaling }
 
@@ -30,6 +32,8 @@ struct RunView: View {
         .foregroundStyle(isCalm ? Color.cream : .ink)
         .background { if isCalm { dusk.transition(.opacity) } }
         .animation(.easeInOut(duration: 0.5), value: model.session.index)
+        .animation(.easeInOut(duration: 0.5), value: isCalm)
+        .onChange(of: model.isRoundOver) { _, isOver in if isOver { advance() } }
         .task {
             await model.tick()
             if !Task.isCancelled { done(true) }
@@ -81,7 +85,9 @@ struct RunView: View {
         case .gratitude: JournalPage(entry: $model.thanks, isFocused: $isWriting)
         case .journaling:
             JournalPage(entry: $model.journal, isFocused: $isWriting, changePrompt: model.anotherJournalPrompt)
-        case .prayer: PrayerStep(name: $model.person, isWriting: $isWriting, prayers: model.store.library.prayers)
+        case .prayer: PrayerStep(
+                model: model, isWriting: $isWriting, add: { app.sheet = .prayer(.new) },
+                keep: { if let person = model.person { app.sheet = .prayer(.keep(person.id)) } })
         case .learn: LearnStep(words: $model.words, verse: model.learning)
         case .guided: GuidedStep(model: model)
         }
@@ -99,6 +105,8 @@ struct RunView: View {
                     entry: model.step == .gratitude ? $model.thanks : $model.journal, isFocused: $isWriting, moodPlace: .session,
                     offersDay: model.step == .journaling) { next }
                     .id(model.session.index)
+            } else if model.step == .prayer, model.round.page != .anyoneElse {
+                prayerButtons.padding(.horizontal, Theme.margin)
             } else {
                 next.padding(.horizontal, Theme.margin)
             }
@@ -110,8 +118,31 @@ struct RunView: View {
     private var next: some View {
         MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
             if model.waits { return model.toggleClock() }
-            isWriting = false
-            if !model.advance() { done(true) }
+            advance()
+        }
+    }
+
+    private func advance() {
+        isWriting = false
+        if !model.advance() { done(true) }
+    }
+
+    @ViewBuilder private var prayerButtons: some View {
+        switch model.round.page {
+        case .name:
+            HStack(spacing: 10) {
+                SoftButton(title: "Something changed", isCalm: true) { model.somethingChanged() }
+                MainButton(title: model.round.place == model.round.names.count - 1 ? "Amen" : "Next name", isCalm: true) {
+                    Task { await model.finishName(isStill: reduceMotion) }
+                }
+            }
+        case .change: SoftButton(title: "Not now") { model.notNow() }
+        case .thanks:
+            MainButton(title: "Amen") {
+                isWriting = false
+                model.finishThanks()
+            }
+        case .anyoneElse: EmptyView()
         }
     }
 

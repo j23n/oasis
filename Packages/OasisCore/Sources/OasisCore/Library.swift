@@ -104,18 +104,6 @@ public struct Entry: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-public struct PrayerFor: Codable, Equatable, Sendable, Identifiable {
-    public let id: UUID
-    public var name: String
-    public var answered: Bool
-
-    public init(id: UUID = UUID(), name: String, answered: Bool = false) {
-        self.id = id
-        self.name = name
-        self.answered = answered
-    }
-}
-
 /// A finished pause.
 public struct Visit: Codable, Hashable, Sendable {
     public let day: Day
@@ -135,7 +123,7 @@ public enum Ambience: String, Codable, CaseIterable, Sendable, Identifiable {
 
 /// Everything the app keeps for a person. docs/storage.md describes the file.
 public struct Library: Codable, Equatable, Sendable {
-    public static let version = 1
+    public static let version = 2
 
     public private(set) var checkIns: [CheckIn]
     public private(set) var visits: Set<Visit> = []
@@ -144,7 +132,8 @@ public struct Library: Codable, Equatable, Sendable {
     public var draft: Entry?
     /// How the app greets the person, if they want it to.
     public var name = ""
-    public private(set) var prayers: [PrayerFor] = []
+    /// The people to pray for. Prayers.swift changes them.
+    public internal(set) var prayers: [PrayerFor] = []
     public private(set) var bookmarks: [VerseRef: BookmarkColor] = [:]
     /// The bookmarks to learn by heart.
     public private(set) var learning: [LearningVerse] = []
@@ -206,6 +195,15 @@ public struct Library: Codable, Equatable, Sendable {
         return (next(after: minute, on: day) ?? ordered.last ?? .starting(.night)).time
     }
 
+    /// Makes the watch's library like the iPhone's. What the iPhone doesn't have yet stays. The names
+    /// from `prayers` never go in here (`followPrayers`).
+    public mutating func follow(_ snapshot: WatchSnapshot, waiting: [Handover]) {
+        for checkIn in snapshot.checkIns { update(checkIn) }
+        visits = Set(snapshot.visits.flatMap { time, days in days.map { Visit(day: $0, time: time) } })
+        visits.formUnion(waiting.compactMap(\.visit))
+        if waiting.allSatisfy({ $0.entry == nil }) { prompt = snapshot.prompt }
+    }
+
     // MARK: Journal
 
     /// Adds or changes an entry. A blank new one is dropped.
@@ -243,20 +241,6 @@ public struct Library: Codable, Equatable, Sendable {
     public mutating func writeOut(_ words: String, of recording: Recording) {
         draft?.writeOut(words, of: recording)
         for index in entries.indices { entries[index].writeOut(words, of: recording) }
-    }
-
-    public mutating func pray(for name: String) {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        if let index = prayers.firstIndex(where: { $0.name.lowercased() == name.lowercased() }) {
-            prayers[index].answered = false
-        } else {
-            prayers.append(PrayerFor(name: name))
-        }
-    }
-
-    public mutating func toggleAnswered(_ prayer: PrayerFor) {
-        if let index = prayers.firstIndex(where: { $0.id == prayer.id }) { prayers[index].answered.toggle() }
     }
 
     public mutating func delete(_ prayer: PrayerFor) { prayers.removeAll { $0.id == prayer.id } }
@@ -368,7 +352,15 @@ public struct Library: Codable, Equatable, Sendable {
             parts.append(part)
         }
         if !prayers.isEmpty {
-            parts.append("## Praying for\n\n" + prayers.map { "- \($0.name)\($0.answered ? " (answered)" : "")" }.joined(separator: "\n"))
+            let lines = prayers.flatMap { person in
+                person.prayers.reversed().map { prayer in
+                    "- " + [
+                        person.name, prayer.ask.isEmpty ? nil : ": \(prayer.ask)",
+                        prayer.outcome.map { $0 == .answered ? " (answered)" : " (at rest)" }, prayer.note.map { ". \($0)" },
+                    ].compactMap(\.self).joined()
+                }
+            }
+            parts.append("## Praying for\n\n" + lines.joined(separator: "\n"))
         }
         if !bookmarks.isEmpty {
             parts.append("## Bookmarks\n\n" + bookmarks.keys.sorted().map { "- \(Bible.name($0))" }.joined(separator: "\n"))

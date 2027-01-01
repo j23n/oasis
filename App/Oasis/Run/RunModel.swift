@@ -25,7 +25,16 @@ final class RunModel: Identifiable {
 
     var thanks: OasisCore.Entry
     var journal: OasisCore.Entry
-    var person = ""
+    /// Who to pray for, and what is on the screen.
+    private(set) var round = PrayerRound(names: [])
+    /// What happened, while someone gives thanks for a prayer.
+    var answer = ""
+    /// The sun sets after a name, and rises with the next one.
+    private(set) var sunIsUp = true
+    /// The round is only about one person, from their page.
+    let onlyFor: PrayerFor.ID?
+    private let asksFirst: Bool
+    @ObservationIgnored private var hasEnded = false
     /// Nothing moves on while someone types.
     var isTyping = false
 
@@ -46,11 +55,14 @@ final class RunModel: Identifiable {
 
     init(
         session: Session, speaks: Bool, look: TimeOfDay, learning: VerseRef? = nil,
-        store: OasisStore, sound: SoundPlayer, recorder: VoiceRecorder, reminders: Reminders, settings: UserDefaults
+        onlyFor: PrayerFor.ID? = nil, asksFirst: Bool = false, store: OasisStore, sound: SoundPlayer, recorder: VoiceRecorder,
+        reminders: Reminders, settings: UserDefaults
     ) {
         self.session = session
         self.speaks = speaks
         self.look = look
+        self.onlyFor = onlyFor
+        self.asksFirst = asksFirst
         self.store = store
         self.sound = sound
         self.recorder = recorder
@@ -99,6 +111,7 @@ final class RunModel: Identifiable {
         spokenLine = nil
         hasRung = false
         note = nil
+        if step == .prayer { startRound() }
         if session.clock.isRunning {
             quiet.start(at: now)
             startFeedback()
@@ -134,8 +147,6 @@ final class RunModel: Identifiable {
             let isPrompt = journal.title == Content.prompt(store.library.prompt)
             if isPrompt, !journal.isBlank { store.change { $0.prompt += 1 } }
         case .gratitude: keepWords()
-        case .prayer:
-            store.change { $0.pray(for: person) }
         case .learn:
             let remembered = words.level == .recall, day = day, calendar = store.calendar
             store.change { $0.practiced(learning, remembered: remembered, on: day, in: calendar) }
@@ -147,6 +158,8 @@ final class RunModel: Identifiable {
     func end() -> DateInterval? {
         recorder.stop()
         now = store.now
+        hasEnded = true
+        if case .thanks = round.page { keepThanks() }
         quiet.stop(at: now)
         sound.stop()
         Haptics.stop()
@@ -179,6 +192,91 @@ final class RunModel: Identifiable {
             store.change { $0.prompt += 1 }
         }
         journal.title = Content.prompt(store.library.prompt)
+    }
+
+    // MARK: Praying
+
+    /// Dark for closed eyes, paper to read and write.
+    var isCalm: Bool {
+        guard step == .prayer else { return step.isCalm }
+        return switch round.page {
+        case .name, .anyoneElse: true
+        case .change, .thanks: false
+        }
+    }
+
+    /// The person on the screen.
+    var person: PrayerFor? {
+        switch round.page {
+        case .name(let id), .change(let id), .thanks(let id): store.library.person(id)
+        case .anyoneElse: nil
+        }
+    }
+
+    /// A round about one person has nobody else to come to.
+    var isRoundOver: Bool { step == .prayer && onlyFor != nil && round.page == .anyoneElse }
+
+    private func startRound() {
+        let day = day, calendar = store.calendar
+        store.change { $0.tidyPrayers(on: day, in: calendar) }
+        if let onlyFor {
+            round = PrayerRound(names: [onlyFor], asksAbout: asksFirst ? onlyFor : nil)
+        } else {
+            let library = store.library
+            round = PrayerRound(names: library.names(on: day, in: calendar), asksAbout: library.personToAskAbout(on: day))
+        }
+        if case .change(let id) = round.page, store.library.person(id)?.open?.isWaiting(on: day) == true {
+            store.change { $0.askedAbout(id, on: day) }
+        }
+    }
+
+    /// Lets the sun set, and goes to the next name.
+    func finishName(isStill: Bool) async {
+        guard case .name(let id) = round.page, sunIsUp else { return }
+        let now = store.now
+        store.change { $0.prayed(for: id, at: now) }
+        if !isStill {
+            sunIsUp = false
+            try? await Task.sleep(for: .milliseconds(700))
+            // The person may have left while the sun was setting.
+            if hasEnded { return }
+        }
+        turn { $0.next() }
+        sunIsUp = true
+    }
+
+    func somethingChanged() { turn { $0.somethingChanged() } }
+    func notNow() { turn { $0.next() } }
+    func keepPraying() { turn { $0.keepPraying() } }
+    func add(_ person: PrayerFor.ID) { turn { $0.add(person) } }
+
+    func letItRest() {
+        guard let person else { return }
+        let day = day
+        store.change { $0.rest(person.id, on: day) }
+        turn { $0.leave() }
+    }
+
+    func giveThanks() {
+        answer = ""
+        turn { $0.giveThanks() }
+    }
+
+    func finishThanks() {
+        keepThanks()
+        turn { $0.leave() }
+    }
+
+    private func keepThanks() {
+        guard let person else { return }
+        let answer = answer, now = store.now, day = day
+        store.change { $0.answered(person.id, note: answer, at: now, on: day) }
+    }
+
+    private func turn(_ change: (inout PrayerRound) -> Void) {
+        let before = round.page
+        change(&round)
+        if speaks, round.page != before, !isRoundOver { speakStep() }
     }
 
     // MARK: The clock
@@ -314,7 +412,16 @@ final class RunModel: Identifiable {
         case .silence: sound.say("Be still. There is nothing to say, and nothing to solve.")
         case .gratitude: sound.say("What are you thankful for?")
         case .journaling: sound.say(journal.title)
-        case .prayer: sound.say("Who is on your mind? Say their name, and ask one good thing for them.")
+        case .prayer:
+            let name = person?.name ?? ""
+            switch round.page {
+            case .name:
+                let ask = person?.open?.ask ?? ""
+                sound.say("\(name). Say their name, and ask for \(ask.isEmpty ? "one good thing" : ask).")
+            case .change: sound.say("How is \(name) now?")
+            case .thanks: sound.say("Thank God for it.")
+            case .anyoneElse: sound.say("Anyone else on your mind?")
+            }
         case .learn: sound.say("\(words.words.joined(separator: " ")) \(Bible.name(learning)).")
         case .guided: sound.say("\(guide.title). Start when you are ready.")
         }
