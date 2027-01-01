@@ -8,7 +8,7 @@ struct VerseText: UIViewRepresentable {
     @Environment(\.dynamicTypeSize) private var typeSize
     let verse: Verse
     let size: CGFloat
-    let mark: Highlight?
+    let mark: BookmarkColor?
     let isPicked: Bool
 
     func makeUIView(context: Context) -> Page { Page() }

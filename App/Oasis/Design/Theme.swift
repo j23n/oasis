@@ -81,7 +81,7 @@ nonisolated extension Color {
     static let onForest = Color(0xD5DDCC)
 }
 
-extension Highlight {
+extension BookmarkColor {
     var color: Color {
         switch self {
         case .joy: Color(0xFBE3A0)

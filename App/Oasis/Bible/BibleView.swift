@@ -5,7 +5,7 @@ struct BibleView: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
     @Environment(BibleReader.self) private var reader
-    @State private var picked: VerseRef?
+    @State private var picked = Demo.picked
 
     private var place: VerseRef { store.library.place }
     private var chapter: Chapter? {
@@ -67,7 +67,7 @@ struct BibleView: View {
                 .buttonStyle(Pressed())
                 .accessibilityLabel("Text size")
                 .accessibilityValue("\(store.library.bibleTextSize + 1) of 3")
-                IconButton(icon: "bookmark", label: "Kept verses") { app.sheet = .kept }
+                IconButton(icon: "bookmark", label: "Bookmarks") { app.sheet = .bookmarks }
             }
             .foregroundStyle(Color.soft)
             RoundButton(icon: "magnifyingglass", label: "Search the Bible") { app.sheet = .search }.padding(.leading, 4)
@@ -110,12 +110,12 @@ private struct ChapterView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 18)
-                .padding(.trailing, 6)
+                .padding(.trailing, 12)
                 .padding(.vertical, 12)
                 .card()
                 .padding(.horizontal, Theme.margin)
                 around
-                saved
+                bookmarks
                 Text("\(Bible.translation), offline").font(.plain(14)).foregroundStyle(Color.soft).padding(.vertical, 16)
             }
             .onAppear { if place.verse > 1 { scroll.scrollTo("\(place.verse)", anchor: .center) } }
@@ -127,41 +127,36 @@ private struct ChapterView: View {
 
     private func row(_ verse: Verse) -> some View {
         let ref = VerseRef(place.book, chapter.number, verse.number), isPicked = picked == ref
-        let mark = store.library.highlights[ref]
-        let isSaved = store.library.saved.contains(ref)
-        return HStack(alignment: .top, spacing: 2) {
-            Button { picked = isPicked ? nil : ref } label: {
-                VerseText(verse: verse, size: size, mark: mark, isPicked: isPicked)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, minHeight: Theme.touch, alignment: .leading)
-                    .contentShape(.rect)
+        let color = store.library.bookmarks[ref]
+        let isLearning = store.library.learning.contains { $0.ref == ref }
+        let state = [color.map { "Bookmarked, \($0.title)" }, isLearning ? "Learning by heart" : nil].compactMap(\.self)
+        return Button { picked = isPicked ? nil : ref } label: {
+            HStack(alignment: .top, spacing: 6) {
+                VerseText(verse: verse, size: size, mark: color, isPicked: isPicked)
+                Image(systemName: "circle.circle").font(.system(size: 14)).foregroundStyle(Color.sageDeep)
+                    .opacity(isLearning && !verse.continues ? 1 : 0)
+                    .padding(.top, 5)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Verse \(verse.number). \(verse.plain)")
-            .accessibilityValue(mark.map { "Highlighted, \($0.title)" } ?? "")
-            .accessibilityAddTraits(isPicked ? .isSelected : [])
-            .accessibilityHint("Highlight, memorize or write about it")
-            if verse.continues {
-                Color.clear.frame(width: Theme.touch, height: 1)
-            } else {
-                IconButton(icon: isSaved ? "bookmark.fill" : "bookmark", label: "Save verse \(verse.number)", size: 16) {
-                    store.change { $0.toggleSaved(ref) }
-                }
-                .foregroundStyle(isSaved ? Color.gold : Color(0x857E69))
-                .accessibilityAddTraits(isSaved ? .isSelected : [])
-            }
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: Theme.touch, alignment: .leading)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Verse \(verse.number). \(verse.plain)")
+        .accessibilityValue(state.joined(separator: ", "))
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+        .accessibilityHint("Bookmark, learn or write about it")
     }
 
     /// The last few, on dark green, with a way to all of them.
-    @ViewBuilder private var saved: some View {
-        let verses = store.library.saved.sorted()
+    @ViewBuilder private var bookmarks: some View {
+        let verses = store.library.bookmarks.keys.sorted()
         if !verses.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Saved passages").font(.plain(15, .semibold)).accessibilityAddTraits(.isHeader)
+                    Text("Bookmarks").font(.plain(15, .semibold)).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    LinkButton(title: "See all", color: .blush) { app.sheet = .kept }
+                    LinkButton(title: "See all", color: .blush) { app.sheet = .bookmarks }
                 }
                 ForEach(verses.prefix(3), id: \.self) { verse in
                     Button { app.open(verse) } label: {
@@ -217,56 +212,110 @@ private struct ChapterView: View {
     }
 }
 
+/// What to do with a verse: bookmark it in a color, learn it by heart, share it or write about it.
 private struct VerseActions: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
     let verse: VerseRef
     let close: () -> Void
+    @State private var asksToRemove = false
+
+    private var color: BookmarkColor? { store.library.bookmarks[verse] }
+    private var learning: LearningVerse? { store.library.learning.first { $0.ref == verse } }
 
     var body: some View {
         let text = Bible.text(Passage(verse)) ?? ""
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 0) {
-                Text("Verse \(verse.verse)").font(.display(24)).foregroundStyle(Color.forest).accessibilityAddTraits(.isHeader)
+                Text(Bible.name(verse)).font(.display(24)).foregroundStyle(Color.forest).accessibilityAddTraits(.isHeader)
                 Spacer()
                 ShareLink(item: "\(text)\n\(Bible.name(verse)), \(Bible.translation)") { Icon(name: "square.and.arrow.up") }
                     .accessibilityLabel("Share verse")
                 IconButton(icon: "xmark", label: "Close verse actions", action: close)
             }
             .padding(.trailing, -13)
-            Flow(spacing: 20) {
-                ForEach(Highlight.allCases) { highlight in
-                    let isOn = store.library.highlights[verse] == highlight
-                    Button { store.change { $0.mark(verse, highlight) } } label: {
-                        HStack(spacing: 7) {
-                            Circle().fill(highlight.color).frame(width: 22, height: 22)
-                                .padding(3)
-                                .overlay { if isOn { Circle().strokeBorder(Color.ink, lineWidth: 1.5) } }
-                            Text(highlight.title).font(.plain(15, isOn ? .semibold : .regular))
-                        }
-                        .frame(minHeight: Theme.touch)
-                        .contentShape(.rect)
+            HStack(spacing: 10) {
+                wide(color == nil ? "Bookmark" : "Bookmarked", icon: color == nil ? "bookmark" : "bookmark.fill", isMain: true) {
+                    if color == nil {
+                        store.change { $0.bookmark(verse) }
+                    } else if learning == nil {
+                        store.change { $0.removeBookmark(verse) }
+                    } else {
+                        asksToRemove = true
                     }
-                    .buttonStyle(Pressed())
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
+                .accessibilityLabel("Bookmark")
+                .accessibilityAddTraits(color == nil ? [] : .isSelected)
+                .confirmationDialog("You’re learning this verse", isPresented: $asksToRemove, titleVisibility: .visible) {
+                    Button("Remove bookmark", role: .destructive) { store.change { $0.removeBookmark(verse) } }
+                } message: {
+                    Text("Without its bookmark, it no longer comes back for practice.")
+                }
+                wide("Write", icon: "pencil.line", isMain: false) { app.write(about: verse) }
+                    .accessibilityLabel("Write about it")
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Highlight")
+            colors
             Rule()
-            Flow(spacing: 24) {
-                LinkButton(title: "Memorize") {
-                    let today = store.today
-                    store.change { $0.learn(verse, today: today) }
-                    app.memorize(verse)
+            Toggle(isOn: learns) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Learn by heart").font(.plain(16, .semibold))
+                    Text(learning.map { "Next practice: \(Wording.day($0.due, in: store))" } ?? "It comes back for practice in Memorize")
+                        .font(.plain(14)).foregroundStyle(Color.soft)
                 }
-                LinkButton(title: "Write about it") { app.write(about: verse) }
             }
+            .tint(.sageDeep)
+            .frame(minHeight: 50)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
         .card()
         .padding(.horizontal, Theme.margin)
         .padding(.top, 8)
+    }
+
+    private var learns: Binding<Bool> {
+        Binding {
+            learning != nil
+        } set: { isOn in
+            let today = store.today
+            store.change { isOn ? $0.learn(verse, today: today) : $0.stopLearning(verse) }
+        }
+    }
+
+    private var colors: some View {
+        Flow(spacing: 10) {
+            ForEach(BookmarkColor.allCases) { choice in
+                let isOn = color == choice
+                Button { store.change { $0.bookmark(verse, choice) } } label: {
+                    HStack(spacing: 7) {
+                        Circle().fill(choice.color).frame(width: 22, height: 22)
+                            .padding(3)
+                            .overlay { if isOn { Circle().strokeBorder(Color.ink, lineWidth: 1.5) } }
+                        Text(choice.title).font(.plain(15, isOn ? .semibold : .regular))
+                    }
+                    .frame(minHeight: Theme.touch)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(Pressed())
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Bookmark color")
+    }
+
+    private func wide(_ title: String, icon: String, isMain: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 15))
+                Text(title).font(.plain(16, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .foregroundStyle(isMain ? Color.cream : .forest)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(isMain ? Color.forest : .tint, in: Capsule(style: .circular))
+            .contentShape(.capsule)
+        }
+        .buttonStyle(Pressed())
     }
 }
