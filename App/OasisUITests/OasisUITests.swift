@@ -366,6 +366,17 @@ final class OasisUITests: XCTestCase {
         "journal-day": ["Write"],
         // 2E3D2B on E0E0D3: 8.7
         "entries": ["Write"],
+        "people": ["Write"],
+        // F8F4EC on 4D5E48: 6.4
+        "prayer": ["Something changed"],
+        // 2E3D2B on DAD7C6: 8.0
+        "prayer-change": ["Not now"],
+        // 5D5745 on DCDCCD: 5.2 while it can't be tapped, 2E3D2B on F7F3EB: 10.4, and 2E3D2B on FFFFFF: 11.6.
+        // The explanation is behind Add while the keyboard is open. Scrolled up, 5D5745 on EFE7DB: 5.9
+        "prayer-add": [
+            "Add", "Who is on your mind?", "Always",
+            "After four weeks, Oasis asks once how it is going. If you don’t answer, it comes to rest.",
+        ],
         // 5D5745 on F0EADD: 6.0
         "mood": ["Also saved to Apple Health."],
         // The same, and 5D5745 on F4EFE5: 6.3
@@ -421,6 +432,8 @@ final class OasisUITests: XCTestCase {
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 5))
             try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .trait, .contrast]) { issue in
                 let label = issue.element?.label ?? ""
+                // The empty suggestions over iOS's own keyboard.
+                if issue.auditType == .sufficientElementDescription, issue.detailedDescription.contains("TUIPredictionViewCell") { return true }
                 if issue.auditType == .contrast, Self.goodContrast[screen]?.contains(label) == true { return true }
                 XCTContext.runActivity(named: "\(screen): \(issue.compactDescription) \(label)") { _ in }
                 return false
