@@ -1,7 +1,7 @@
 import Foundation
 
-/// The verses that open each morning and evening of Daily Light on the Daily Path, a devotional from
-/// around 1875. docs/daily-light.md describes the file.
+/// A verse for each morning and evening from Daily Light on the Daily Path, a devotional from around 1875.
+/// It is the one that opens the page, or a gentler one where that is heavy. docs/daily-light.md describes the file.
 enum DailyLight {
     struct Entry: Sendable {
         let morning: Passage
