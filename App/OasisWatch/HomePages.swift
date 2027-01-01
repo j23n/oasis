@@ -61,10 +61,13 @@ private struct VersePage: View {
     var body: some View {
         let passage = app.reading
         ViewThatFits(in: .vertical) {
-            verse(passage, size: 22)
-            verse(passage, size: 19)
+            verse(passage, size: 22).padding(.bottom, 15)
+            verse(passage, size: 19).padding(.bottom, 15)
+            verse(passage, size: 17.5).padding(.bottom, 15)
             ScrollView { verse(passage, size: 19).padding(.bottom, 20) }
         }
+        // Down to just above the round corners, so that fewer verses have to scroll.
+        .ignoresSafeArea(.container, edges: .bottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background {
             LinearGradient(colors: [.forest, Color(0x4D6046)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
