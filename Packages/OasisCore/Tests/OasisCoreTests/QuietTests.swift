@@ -77,7 +77,7 @@ import Testing
     @Test func startsNewAndComesBack() throws {
         var library = try file.load()
         #expect(library == Library())
-        library.pray(for: "Ruth")
+        library.pray(for: "Ruth", on: today, in: calendar)
         try file.save(library)
         #expect(try file.load() == library)
     }

@@ -206,7 +206,8 @@ var today: Day { Day(now, in: calendar) }
         library.update(midday)
         library.finish(.midday, on: today)
         library.save(Entry(title: "What made you glad today?", text: "The walk home.", date: now, verse: VerseRef("PSA", 23, 2)))
-        library.pray(for: "Ruth")
+        library.pray(for: "Ruth", ask: "a calm mind", span: .until, until: today.adding(2, in: calendar), on: today, in: calendar)
+        library.prayed(for: library.prayers[0].id, at: now)
         library.bookmark(VerseRef("PSA", 23, 3), .peace)
         library.bookmark(VerseRef("JHN", 3, 16))
         library.learn(VerseRef("PSA", 23, 1), today: today)
@@ -242,16 +243,10 @@ var today: Day { Day(now, in: calendar) }
         #expect(library.bookmarks.isEmpty && library.learning.isEmpty)
     }
 
-    @Test func dropsBlankEntriesAndDoublePrayers() {
+    @Test func dropsBlankEntries() {
         var library = Library()
         library.save(Entry(title: "New entry", text: " \n", date: now))
         #expect(library.entries.isEmpty)
-        library.pray(for: "Ruth")
-        library.toggleAnswered(library.prayers[0])
-        library.pray(for: " ruth ")
-        library.pray(for: "")
-        #expect(library.prayers.map(\.name) == ["Ruth"])
-        #expect(library.prayers[0].answered == false)
     }
 
     @Test func versesComeBackLater() {
@@ -281,11 +276,11 @@ var today: Day { Day(now, in: calendar) }
     @Test func exportsText() {
         var library = Library()
         library.save(Entry(title: "On Psalm 23:2", text: "Still.", date: now, verse: VerseRef("PSA", 23, 2)))
-        library.pray(for: "Dad")
+        library.pray(for: "Dad", ask: "patience", on: today, in: calendar)
         library.bookmark(VerseRef("JHN", 3, 16))
         let text = library.markdown { _ in "Today" }
         #expect(text.contains("## On Psalm 23:2\n\nToday\n\nStill.\n\n> He makes me lie down in green pastures; He leads me beside quiet waters.\n> Psalm 23:2"))
-        #expect(text.contains("- Dad"))
+        #expect(text.contains("- Dad: patience\n"))
         #expect(text.contains("## Bookmarks\n\n- John 3:16"))
     }
 

@@ -30,7 +30,7 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.35), value: app.isWelcoming)
         .page()
         // The clock and the battery are light on the dark steps.
-        .preferredColorScheme(app.run?.step.isCalm == true ? .dark : .light)
+        .preferredColorScheme(app.run?.isCalm == true ? .dark : .light)
         .sheet(item: $app.sheet) { sheet in
             content(of: sheet).page().preferredColorScheme(.light)
         }
@@ -73,6 +73,8 @@ struct RootView: View {
         case .books: BookPicker()
         case .search: SearchView(query: Demo.query)
         case .bookmarks: BookmarksView()
+        case .prayer(let edit): PrayerSheet(edit: edit)
+        case .person(let id): PersonView(id: id)
         }
     }
 }

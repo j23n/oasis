@@ -24,7 +24,8 @@ import Testing
         var library = Library()
         library.draft = Entry(kind: .gratitude, title: "", text: "", date: now, recording: Recording(file: "a.m4a", seconds: 3))
         #expect(library.recordings == ["a.m4a"])
-        #expect(library.finishDraft(at: now))
+        let finished = library.finishDraft(at: now)
+        #expect(finished)
         #expect(library.entries.first?.recording?.seconds == 3)
         #expect(library.entries.first?.kind == .gratitude)
     }
