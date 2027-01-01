@@ -317,6 +317,22 @@ final class OasisUITests: XCTestCase {
         "mood": ["Also saved to Apple Health."],
         // The same, and 5D5745 on F4EFE5: 6.3
         "mood-words": ["Also saved to Apple Health.", "Choose as many as you like."],
+        // Behind Done, so the audit sees the page's end. Scrolled up, 29271F on FFFFFF: 15.0, and 5D5745 on FFFFFF: 7.2
+        "edit": ["Read to me", "A voice says each step"],
+        // Scrolled out at the top, so the audit sees the heading. In the list, 29271F on F6F1E8: 13.3
+        "books": ["1 Samuel", "2 Samuel", "1 Kings", "1 Chronicles"],
+        // 5D5745 on F6F2E9: 6.4
+        "chapters": ["150 psalms. You’re in Psalm 23."],
+        // The card with the reading is behind the tab bar, as the verse is. Its words have at least 4.9 by their
+        // colors in the code. The button, scrolled up, has 2E3D2B on EBDCCB: 8.6
+        "plan": [
+            "Next in Mark, 4:1–20",
+            "The Parable of the Sower",
+            "Once again Jesus began to teach beside the sea, and such a large crowd gathered around Him that He got into a boat and sat in it, while all the people crowded along the shore.",
+            "Read now, 3 minutes",
+        ],
+        // 29271F on F6F2E9: 13.4
+        "plan-choose": ["There are no dates, so you can’t fall behind. Your place is kept if you switch."],
         // 29271F on FFFFFF: 15.0
         "verse": ["Joy", "Peace", "Growth", "Love"],
         // 29271F on F5F1E8: 13.3 at the top of the list, and on F1ECE0: 12.7 at its end
