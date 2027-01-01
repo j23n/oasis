@@ -456,8 +456,12 @@ final class OasisUITests: XCTestCase {
         "mood-words": ["Also saved to Apple Health.", "Choose as many as you like."],
         // Behind Done, so the audit sees the page's end. Scrolled up, 29271F on FFFFFF: 15.0, and 5D5745 on FFFFFF: 7.2
         "edit": ["Read to me", "A voice says each step"],
-        // Scrolled out at the top, so the audit sees the heading. In the list, 29271F on F6F1E8: 13.3
-        "books": ["1 Samuel", "2 Samuel", "1 Kings", "1 Chronicles"],
+        // Scrolled out at the top, so the audit sees what is above the list, or cut off at the bottom. In the list,
+        // 29271F on F5F1E7: 13.3 at its top, and on EFE8DA: 12.3 at its end. 2E3D2B on DEDFD1: 8.6 for New Testament
+        "books": ["New Testament", "Ruth", "1 Samuel", "2 Samuel", "1 Kings", "2 Kings", "1 Chronicles", "Lamentations"],
+        "plan-books": ["New Testament", "Ruth", "1 Samuel", "2 Samuel", "1 Kings", "2 Kings", "1 Chronicles", "Lamentations"],
+        // Cut off at the bottom. Scrolled up, 2E3D2B on FFFFFF: 11.6
+        "plan-page": ["The Demons and the Pigs"],
         // 5D5745 on F6F2E9: 6.4
         "chapters": ["150 psalms. You’re in Psalm 23."],
         // The card with the reading is behind the tab bar, as the verse is. Its words have at least 4.9 by their
@@ -499,7 +503,7 @@ final class OasisUITests: XCTestCase {
             "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "prayer-change", "prayer-thanks", "finished", "journal", "journal-day",
             "journal-thanks", "recorded", "entries", "entry-voice", "people", "person", "prayer-add",
             "mood", "mood-words", "bible", "verse", "bookmarks", "memorize", "settings", "health", "welcome",
-            "books", "chapters", "plan", "plan-read", "plan-page", "plan-choose", "plan-finished", "source",
+            "books", "chapters", "plan", "plan-read", "plan-page", "plan-choose", "plan-finished", "plan-books", "source",
         ]
         for screen in screens {
             demo(screen)
