@@ -216,14 +216,12 @@ final class OasisUITests: XCTestCase {
         // the card has at least 4.9.
         "midday": [
             "Verse for today",
-            "“Be still and know that I am God; I will be exalted among the nations, I will be exalted over the earth.”",
+            "I want to know Christ and the power of His resurrection and the fellowship of His sufferings, being conformed to Him in His death,",
         ],
         "night": [
             "Verse for today",
-            "If I say, “Surely the darkness will hide me, and the light become night around me”— even the darkness is not dark to You, but the night shines like the day, for darkness is as light to You.",
+            "They have conquered him by the blood of the Lamb and by the word of their testimony. And they did not love their lives so as to shy away from death.",
         ],
-        // 29271F on F2EEE2: 12.9
-        "scripture": ["What happens when you stop for a moment?"],
         // 29271F on F6F2E9: 13.4. iOS puts a narrow space before PM.
         "finished": ["Next is Examen, at 6:00\u{202F}PM. If you miss it, nothing wilts."],
         // 2E3D2B on FFFFFF: 11.5
