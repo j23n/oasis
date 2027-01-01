@@ -9,7 +9,7 @@ A calm app for iPhone and Apple Watch, with a Christian twist. Four times a day 
 - **Four pauses a day,** each with its own tree: First Light (an almond tree), Midday Pause (a palm), Examen (a pomegranate) and Entrust (a cedar). You choose the time, the steps, their order and how long each one takes. The day ends at 4 AM, so Entrust waits for a late night.
 - **Eight practices,** in a pause or on their own: breathwork, scripture, silence, gratitude, journaling, prayer, learning a verse by heart and guided meditation. The phone vibrates at the start and end of each step and, if you like, with each breath. Between practices, you choose when to move on.
 - **The whole Bible** (Berean Standard Bible) without a connection: search, bookmark in four colors, share, and learn any bookmark by heart in four levels.
-- **A verse for each morning and evening** of the year, from [Daily Light on the Daily Path](docs/daily-light.md).
+- **A verse for each morning and evening** of the year, from [Daily Light on the Daily Path](docs/daily-light.md), on Today and on your watch.
 - **A reading plan,** if you want one: a book, the Gospels, or the whole Bible, a few minutes at a time. Each pause reads either a short verse or the next part of your plan. There are no dates, so you can't fall behind. Start one on Today or in the Bible's list of books.
 - **A journal** with prompts, a page for gratitude, and your mood if you like.
 - **Say it instead:** an entry can hold a voice recording. Your iPhone writes the words into the entry, where you can change them. In a language that it can’t write out, the recording stays as it is.
@@ -17,7 +17,7 @@ A calm app for iPhone and Apple Watch, with a Christian twist. Four times a day 
 - **Your day in the journal:** a walk, your sleep, time in daylight or a mood from Apple Health can become a question to write about. You choose what Oasis may read. It looks when you open the journal, and keeps only what you add to an entry.
 - **Reminders** at the times you chose, if you want them.
 - **Apple Health,** if you want it: Oasis saves mindful minutes and your mood there.
-- **On Apple Watch,** also without your iPhone nearby: the four pauses, breaths you can feel, silence, guided meditation, a journal and gratitude that you speak, the people you pray for, and your mood. Your iPhone gets it all when it is near again. Scripture, learning by heart, your past entries and the list of your people stay on the iPhone.
+- **On Apple Watch,** also without your iPhone nearby: the four pauses, the day's verse, breaths you can feel, silence, guided meditation, a journal and gratitude that you speak, the people you pray for, and your mood. Your iPhone gets it all when it is near again. The scripture step, learning by heart, your past entries and the list of your people stay on the iPhone.
 - **Voice or text:** the voice is one from your iPhone. The stream, the rain and the bell are made by a script in this repository.
 
 There is no account, no tracking and no server. What you write and say is encrypted on your iPhone, and you can export it in the app's settings.

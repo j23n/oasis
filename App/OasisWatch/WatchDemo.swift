@@ -12,13 +12,15 @@ enum WatchDemo {
         let hour = switch show {
         case "morning", "first-day", "prayer", "prayer-end", "prayer-change", "prayer-thanks", "prayer-add": 7
         case "evening", "journal": 18
-        case "night", "guided": 21
+        case "night", "guided", "verse-night": 21
         case "after-midnight", "finished-night": 0
         default: 12
         }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
-        let day = calendar.date(from: DateComponents(year: 2026, month: 5, day: 14, hour: hour, minute: 40)) ?? .now
+        // January 30 has the longest verse of the year.
+        let (month, date) = show == "verse-long" ? (1, 30) : (5, 14)
+        let day = calendar.date(from: DateComponents(year: 2026, month: month, day: date, hour: hour, minute: 40)) ?? .now
         let launched = Date.now
         let clock = { day.addingTimeInterval(Date.now.timeIntervalSince(launched)) }
         var library = Library()

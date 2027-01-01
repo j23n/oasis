@@ -63,6 +63,11 @@ final class WatchModel {
     var time: TimeOfDay { chosen ?? store.library.current(at: store.minute, on: store.library.day(at: now, in: store.calendar)) }
     func isDone(_ time: TimeOfDay) -> Bool { store.library.isDone(time, on: store.today) }
 
+    /// The daily verse. It goes by `now`, so that it changes when the watch is raised on a new day.
+    var reading: Passage {
+        Content.reading(for: time, on: store.library.day(at: now, in: store.calendar), in: store.calendar)
+    }
+
     func choose(_ time: TimeOfDay) { chosen = time }
 
     // MARK: Pauses
