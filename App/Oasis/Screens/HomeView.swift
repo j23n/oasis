@@ -112,7 +112,7 @@ struct HomeView: View {
     // MARK: Under it
 
     private var verse: some View {
-        let passage = Content.reading(for: app.time, on: store.today, in: store.calendar).passage
+        let passage = Content.reading(for: app.time, on: store.today, in: store.calendar)
         return Button { app.open(passage.first) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Verse for today").font(.plain(14)).foregroundStyle(Color.onForest)

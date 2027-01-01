@@ -14,7 +14,7 @@ final class RunModel: Identifiable {
     let look: TimeOfDay
     /// The day that it started on and counts for, even when the next one begins on the way.
     let day: Day
-    let reading: Content.Reading
+    let reading: Passage
     /// What Scripture reads instead, when it follows the plan.
     let plan: PlanStep.Reading?
     let guide: Content.Guide
@@ -66,7 +66,7 @@ final class RunModel: Identifiable {
                 in: store.calendar) : nil
         guide = Content.guide(for: look)
         journal = OasisCore.Entry(id: pagesEntry, title: Content.prompt(store.library.prompt), text: "", date: store.now)
-        let verse = learning ?? store.library.dueVerse(on: day) ?? reading.passage.first
+        let verse = learning ?? store.library.dueVerse(on: day) ?? reading.first
         self.learning = verse
         words = HiddenWords(Bible.text(Passage(verse)) ?? "", level: .hints)
     }
@@ -311,7 +311,7 @@ final class RunModel: Identifiable {
             if let now = plan?.now {
                 return sound.say("\(Bible.name(now.passage)). \(now.title). \(Bible.text(now.passage) ?? "")")
             }
-            sound.say("\(Bible.text(reading.passage) ?? "") \(Bible.name(reading.passage)). \(reading.question)")
+            sound.say("\(Bible.text(reading) ?? "") \(Bible.name(reading)).")
         case .silence: sound.say("Be still. There is nothing to say, and nothing to solve.")
         case .gratitude: sound.say("What are you thankful for?")
         case .journaling: sound.say(journal.title)
