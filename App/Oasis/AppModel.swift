@@ -288,8 +288,8 @@ final class AppModel {
     func record(keep: @escaping (Recording) -> Void) {
         player.stop()
         sound.stop()
-        Task {
-            await recorder.start { [weak self] recording in
+        Task { [weak self] in
+            await self?.recorder.start { [weak self] recording in
                 keep(recording)
                 guard let self else { return }
                 run?.keepWords()
