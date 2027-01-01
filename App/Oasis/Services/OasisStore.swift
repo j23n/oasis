@@ -13,13 +13,20 @@ final class OasisStore {
     private(set) var isUnsaved = false
 
     let calendar: Calendar
+    /// The journal's sound files. None for made-up data.
+    let recordings: RecordingFolder?
+    /// Called after each time the library was saved.
+    @ObservationIgnored var didSave: () -> Void = {}
     private let file: LibraryFile?
     private let clock: () -> Date
     @ObservationIgnored private var saving: Task<Void, Never>?
+    /// Sound files whose entries are gone. They go when that is saved.
+    @ObservationIgnored private var unused: Set<String> = []
     @ObservationIgnored private let log = Logger(subsystem: "com.j23n.oasis", category: "library")
 
     init(file: LibraryFile, calendar: Calendar = .current, clock: @escaping () -> Date = { Date() }) {
         self.file = file
+        recordings = RecordingFolder(folder: file.url.deletingLastPathComponent())
         self.calendar = calendar
         self.clock = clock
         load()
@@ -28,6 +35,7 @@ final class OasisStore {
     /// A library that is never saved, for made-up data.
     init(library: Library, calendar: Calendar = .current, clock: @escaping () -> Date) {
         file = nil
+        recordings = nil
         self.library = library
         self.calendar = calendar
         self.clock = clock
@@ -76,7 +84,10 @@ final class OasisStore {
     func change<Result>(_ edit: (inout Library) -> Result) -> Result {
         let before = library
         let result = edit(&library)
-        if library != before { saveSoon() }
+        if library != before {
+            unused.formUnion(before.recordings.subtracting(library.recordings))
+            saveSoon()
+        }
         return result
     }
 
@@ -96,6 +107,9 @@ final class OasisStore {
         do {
             try file.save(library)
             isUnsaved = false
+            recordings?.remove(unused.subtracting(library.recordings))
+            unused = []
+            didSave()
         } catch {
             isUnsaved = true
             log.error("The library can't be saved.")

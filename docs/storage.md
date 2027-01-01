@@ -1,6 +1,6 @@
 # What the app keeps
 
-Everything is in one file, `library.json`, in the app's Application Support folder. iOS encrypts it (complete protection), so it can't be read while the iPhone is locked. It is part of the iPhone's backups. The settings' "Everything" exports the same file.
+Everything but the sounds is in one file, `library.json`, in the app's Application Support folder. iOS encrypts it (complete protection), so it can't be read while the iPhone is locked. It is part of the iPhone's backups. The settings' "Everything" exports the same file, and with voice recordings a zip file that has them too.
 
 | Key | What it is |
 | --- | --- |
@@ -8,13 +8,17 @@ Everything is in one file, `library.json`, in the app's Application Support fold
 | `checkIns` | For each time of day: `minute` after midnight, `steps` in order, `minutes` for steps whose length was changed, `reminds`, `speaks` |
 | `name` | How the app greets the person, if they gave one |
 | `visits` | Finished pauses, as `day` ("2026-12-27") and `time`. One from after midnight has the day before, until 4 AM |
-| `entries` | The journal: `id`, `title`, `text`, `date`, and if there are any `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
+| `entries` | The journal: `id`, `kind` (`journal` or `gratitude`), `title`, `text`, `date`, and if there are any `recording` (`file` and its length in `seconds`), `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
 | `draft` | What is being written in the journal, like an entry |
 | `prayers` | Names to pray for, and if the prayer was `answered` |
 | `highlights` | The bookmarks: a color (`joy`, `peace`, `growth`, `love`) for each verse, such as `"PSA.23.3": "peace"` |
 | `learning` | The bookmarks to learn by heart, with `level` and the day each is `due` |
 | `place` | Where the Bible was open |
 | `bibleTextSize`, `ambience`, `prompt` | The text size, the background sound, and which prompt is next |
+
+The recordings are in the folder `Recordings` beside it, as AAC sound in `.m4a` files that are named by a UUID. They have the same protection. An entry may have a recording and no text. When an entry or its recording is deleted, the file goes as soon as the library is saved.
+
+An entry without a `kind` comes from an earlier version. It is `gratitude` when its title is "Thankful for".
 
 Earlier versions also wrote `saved`, a list of verses without a color. They open as `joy` bookmarks, and so does a verse in `learning` that has no color.
 

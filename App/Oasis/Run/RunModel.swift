@@ -155,7 +155,7 @@ final class RunModel: Identifiable {
     /// Every letter is kept, so that nothing is lost when a call comes in.
     func keepWords() {
         store.change { library in
-            library.keep(id: thanksEntry, title: "Thankful for", text: thanks, date: now)
+            library.keepThanks(thanks, id: thanksEntry, date: now)
             library.keep(journal)
         }
     }
@@ -324,8 +324,9 @@ extension StepClock {
 
 private extension Library {
     /// Keeps what was written so far in one entry, and drops the entry when it is blank again.
-    mutating func keep(id: UUID, title: String, text: String, date: Date) {
-        var entry = entries.first { $0.id == id } ?? OasisCore.Entry(id: id, title: title, text: text, date: date)
+    mutating func keepThanks(_ text: String, id: UUID, date: Date) {
+        var entry = entries.first { $0.id == id }
+            ?? OasisCore.Entry(id: id, kind: .gratitude, title: OasisCore.Entry.thanks, text: text, date: date)
         entry.text = text
         keep(entry)
     }
