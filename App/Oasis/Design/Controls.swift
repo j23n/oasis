@@ -15,6 +15,7 @@ struct MainButton: View {
             Text(title)
                 .font(.plain(17, .semibold))
                 .foregroundStyle(!isEnabled ? Color.soft : isCalm ? .forest : .cream)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
                 .frame(maxWidth: fills ? .infinity : nil, minHeight: 54)
