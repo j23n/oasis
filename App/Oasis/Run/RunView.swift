@@ -11,15 +11,21 @@ struct RunView: View {
     @FocusState private var isWriting: Bool
 
     private var isCalm: Bool { model.step.isCalm }
+    /// Gratitude is a page of the journal too.
+    private var isJournal: Bool { model.step == .gratitude || model.step == .journaling }
 
     var body: some View {
         VStack(spacing: 0) {
             top
-            step
-                .id(model.session.index)
-                .transition(.opacity)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            footer
+            VStack(spacing: 0) {
+                step
+                    .id(model.session.index)
+                    .transition(.opacity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                footer
+            }
+            .background { if isJournal { JournalPaper().transition(.opacity) } }
+            .padding(.top, isJournal ? 12 : 0)
         }
         .foregroundStyle(isCalm ? Color.cream : .ink)
         .background { if isCalm { dusk.transition(.opacity) } }
@@ -72,17 +78,9 @@ struct RunView: View {
         case .breathe: BreatheStep(model: model)
         case .scripture: ScriptureStep(reading: model.reading)
         case .silence: SilenceStep(model: model)
-        case .gratitude: WritingStep(title: "What are you thankful for?", text: $model.thanks, isWriting: $isWriting)
+        case .gratitude: JournalPage(entry: $model.thanks, isFocused: $isWriting)
         case .journaling:
-            JournalWriter(
-                entry: $model.journal, isFocused: $isWriting, moodPlace: .session,
-                changePrompt: model.anotherJournalPrompt, removeFact: model.dropJournalFact, saveIsFilled: false,
-                save: {
-                    isWriting = false
-                    model.keepWords()
-                    model.store.saveNow()
-                })
-                .padding(.top, 12)
+            JournalPage(entry: $model.journal, isFocused: $isWriting, changePrompt: model.anotherJournalPrompt)
         case .prayer: PrayerStep(name: $model.person, isWriting: $isWriting, prayers: model.store.library.prayers)
         case .learn: LearnStep(words: $model.words, verse: model.learning)
         case .guided: GuidedStep(model: model)
@@ -92,19 +90,29 @@ struct RunView: View {
     private var footer: some View {
         VStack(spacing: 14) {
             if model.session.steps.count > 1 {
-                if !isWriting { progress }
+                if !isWriting { progress.padding(.horizontal, Theme.margin) }
             } else if model.step.showsTimeLeft, !model.step.hasClock {
                 timeLeft
             }
-            MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
-                if model.waits { return model.toggleClock() }
-                isWriting = false
-                if !model.advance() { done(true) }
+            if isJournal {
+                JournalTools(
+                    entry: model.step == .gratitude ? $model.thanks : $model.journal, isFocused: $isWriting, moodPlace: .session,
+                    offersDay: model.step == .journaling) { next }
+                    .id(model.session.index)
+            } else {
+                next.padding(.horizontal, Theme.margin)
             }
         }
-        .padding(.horizontal, Theme.margin)
         .padding(.top, 10)
         .padding(.bottom, 10)
+    }
+
+    private var next: some View {
+        MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
+            if model.waits { return model.toggleClock() }
+            isWriting = false
+            if !model.advance() { done(true) }
+        }
     }
 
     /// All that a single step needs. Silence and guided meditation have a clock of their own.

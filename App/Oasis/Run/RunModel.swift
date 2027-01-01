@@ -23,7 +23,7 @@ final class RunModel: Identifiable {
     /// The person wants to feel each breath. Start and end always vibrate.
     private(set) var breathsVibrate: Bool
 
-    var thanks = ""
+    var thanks: OasisCore.Entry
     var journal: OasisCore.Entry
     var person = ""
     /// Nothing moves on while someone types.
@@ -39,19 +39,21 @@ final class RunModel: Identifiable {
 
     @ObservationIgnored let store: OasisStore
     @ObservationIgnored private let sound: SoundPlayer
+    @ObservationIgnored private let recorder: VoiceRecorder
     @ObservationIgnored private let reminders: Reminders
     @ObservationIgnored private let settings: UserDefaults
     private static let silentBreaths = "silentBreaths"
 
     init(
         session: Session, speaks: Bool, look: TimeOfDay, learning: VerseRef? = nil,
-        store: OasisStore, sound: SoundPlayer, reminders: Reminders, settings: UserDefaults
+        store: OasisStore, sound: SoundPlayer, recorder: VoiceRecorder, reminders: Reminders, settings: UserDefaults
     ) {
         self.session = session
         self.speaks = speaks
         self.look = look
         self.store = store
         self.sound = sound
+        self.recorder = recorder
         self.reminders = reminders
         self.settings = settings
         breathsVibrate = !settings.bool(forKey: Self.silentBreaths)
@@ -60,6 +62,8 @@ final class RunModel: Identifiable {
         reading = Content.reading(for: look, on: day, in: store.calendar)
         guide = Content.guide(for: look)
         journal = OasisCore.Entry(id: pagesEntry, title: Content.prompt(store.library.prompt), text: "", date: store.now)
+        thanks = OasisCore.Entry(
+            id: thanksEntry, kind: .gratitude, title: OasisCore.Entry.thanks, text: "", date: store.now)
         let verse = learning ?? store.library.dueVerse(on: day) ?? reading.passage.first
         self.learning = verse
         words = HiddenWords(Bible.text(Passage(verse)) ?? "", level: .hints)
@@ -108,6 +112,7 @@ final class RunModel: Identifiable {
 
     /// Goes to the next step. After the last one it is false.
     func advance() -> Bool {
+        recorder.stop()
         now = store.now
         if session.clock.isRunning, isOver { ringOnce() }
         quiet.stop(at: now)
@@ -128,6 +133,7 @@ final class RunModel: Identifiable {
             keepWords()
             let isPrompt = journal.title == Content.prompt(store.library.prompt)
             if isPrompt, !journal.isBlank { store.change { $0.prompt += 1 } }
+        case .gratitude: keepWords()
         case .prayer:
             store.change { $0.pray(for: person) }
         case .learn:
@@ -139,6 +145,7 @@ final class RunModel: Identifiable {
 
     /// Ends the check-in, early or not, and says when it was, for Apple Health.
     func end() -> DateInterval? {
+        recorder.stop()
         now = store.now
         quiet.stop(at: now)
         sound.stop()
@@ -155,19 +162,22 @@ final class RunModel: Identifiable {
     /// Every letter is kept, so that nothing is lost when a call comes in.
     func keepWords() {
         store.change { library in
-            library.keepThanks(thanks, id: thanksEntry, date: now)
+            library.keep(thanks)
             library.keep(journal)
         }
     }
 
-    func anotherJournalPrompt() {
-        if journal.fact != nil { return dropJournalFact() }
-        store.change { $0.prompt += 1 }
-        journal.title = Content.prompt(store.library.prompt)
+    func writeOut(_ words: String, of recording: Recording) {
+        thanks.writeOut(words, of: recording)
+        journal.writeOut(words, of: recording)
     }
 
-    func dropJournalFact() {
-        journal.fact = nil
+    func anotherJournalPrompt() {
+        if journal.fact != nil {
+            journal.fact = nil
+        } else {
+            store.change { $0.prompt += 1 }
+        }
         journal.title = Content.prompt(store.library.prompt)
     }
 
@@ -323,14 +333,7 @@ extension StepClock {
 }
 
 private extension Library {
-    /// Keeps what was written so far in one entry, and drops the entry when it is blank again.
-    mutating func keepThanks(_ text: String, id: UUID, date: Date) {
-        var entry = entries.first { $0.id == id }
-            ?? OasisCore.Entry(id: id, kind: .gratitude, title: OasisCore.Entry.thanks, text: text, date: date)
-        entry.text = text
-        keep(entry)
-    }
-
+    /// Keeps what was written so far, and drops the entry when it is blank again.
     mutating func keep(_ entry: Entry) {
         entry.isBlank ? delete(entry) : save(entry)
     }

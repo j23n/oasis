@@ -168,18 +168,21 @@ struct Segments<Value: Hashable & Identifiable>: View {
 /// A word that can be on or off.
 struct Pill: View {
     let title: String
+    var icon: String?
     let isOn: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.plain(16, .medium))
-                .foregroundStyle(isOn ? Color.white : .ink)
-                .padding(.horizontal, 16)
-                .frame(minHeight: Theme.touch)
-                .background(isOn ? Color.sageDeep : .white, in: Capsule(style: .circular))
-                .contentShape(.capsule)
+            HStack(spacing: 7) {
+                if let icon { Image(systemName: icon).font(.system(size: 15)) }
+                Text(title).font(.plain(16, .medium))
+            }
+            .foregroundStyle(isOn ? Color.white : .ink)
+            .padding(.horizontal, 16)
+            .frame(minHeight: Theme.touch)
+            .background(isOn ? Color.sageDeep : .white, in: Capsule(style: .circular))
+            .contentShape(.capsule)
         }
         .buttonStyle(Pressed())
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -264,6 +267,7 @@ struct Explanation: View {
 /// Room to write. It scrolls with the words.
 struct Editor: View {
     let label: String
+    var placeholder = "Write here"
     @Binding var text: String
     var isFocused: FocusState<Bool>.Binding
 
@@ -276,7 +280,7 @@ struct Editor: View {
             .accessibilityLabel(label)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
-                    Text("Write here")
+                    Text(placeholder)
                         .font(.reading(21))
                         .foregroundStyle(Color(0x6B6552))
                         .padding(.leading, 5)

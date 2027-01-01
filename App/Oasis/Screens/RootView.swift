@@ -36,7 +36,7 @@ struct RootView: View {
         .task(id: phase) {
             switch phase {
             case .active: await app.enterForeground()
-            case .background: store.saveNow()
+            case .background: app.leaveForeground()
             default: break
             }
         }

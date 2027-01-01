@@ -1,6 +1,7 @@
 import Foundation
 import OasisCore
 import Observation
+import os
 
 /// What is on the screen, and the parts that the screens share.
 @Observable
@@ -71,15 +72,30 @@ final class AppModel {
     @ObservationIgnored let health: HealthLog
     @ObservationIgnored let reader = BibleReader()
     @ObservationIgnored let settings: UserDefaults
+    /// Takes and plays the journal's recordings.
+    @ObservationIgnored let recorder: VoiceRecorder
+    @ObservationIgnored let player: VoicePlayer
+    /// The sound file whose words are being written out.
+    private(set) var writingOut: String?
+    @ObservationIgnored private let wordsOf: (URL?) async throws -> String
+    /// Recordings that couldn't be written out. They get another try when the app opens again.
+    @ObservationIgnored private var unheard: Set<String> = []
+    @ObservationIgnored private let log = Logger(subsystem: "com.j23n.oasis", category: "recordings")
     @ObservationIgnored private let sound: SoundPlayer
     @ObservationIgnored private var lastQuiet: DateInterval?
 
-    init(store: OasisStore, reminders: Reminders, health: HealthLog, settings: UserDefaults, sound: SoundPlayer) {
+    init(
+        store: OasisStore, reminders: Reminders, health: HealthLog, settings: UserDefaults, sound: SoundPlayer,
+        wordsOf: @escaping (URL?) async throws -> String = Transcriber.words
+    ) {
         self.store = store
         self.reminders = reminders
         self.health = health
         self.settings = settings
         self.sound = sound
+        self.wordsOf = wordsOf
+        recorder = VoiceRecorder(folder: store.recordings)
+        player = VoicePlayer(folder: store.recordings)
         time = store.current
         health.startOfToday = { store.startOfToday }
         isWelcoming = store.problem == nil && store.library.visits.isEmpty && !settings.bool(forKey: Self.welcomed)
@@ -123,7 +139,7 @@ final class AppModel {
         sheet = nil
         let model = RunModel(
             session: session, speaks: speaks, look: look, learning: verse,
-            store: store, sound: sound, reminders: reminders, settings: settings)
+            store: store, sound: sound, recorder: recorder, reminders: reminders, settings: settings)
         run = model
         model.begin()
     }
@@ -169,11 +185,26 @@ final class AppModel {
     func write(about verse: VerseRef) {
         store.change { library in
             library.finishDraft(at: store.now)
-            library.draft = OasisCore.Entry(title: "On \(Bible.name(verse))", text: "", date: store.now, verse: verse)
+            library.draft = OasisCore.Entry(title: Self.title(about: verse), text: "", date: store.now, verse: verse)
         }
         sheet = nil
         tab = .journal
         isOnWhite = true
+    }
+
+    private static func title(about verse: VerseRef) -> String { "On \(Bible.name(verse))" }
+
+    /// Turns the page to gratitude, or back to its question. What is written stays.
+    func toggleGratitude() {
+        var entry = draft
+        if entry.kind == .gratitude {
+            entry.kind = .journal
+            entry.title = entry.fact?.question ?? entry.verse.map(Self.title) ?? Content.prompt(store.library.prompt)
+        } else {
+            entry.kind = .gratitude
+            entry.title = OasisCore.Entry.thanks
+        }
+        draft = entry
     }
 
     /// Keeps the page as an entry, and turns to the next question.
@@ -190,7 +221,7 @@ final class AppModel {
         case .draft: draft.mood = mood
         case .session:
             guard let run else { return }
-            run.journal.mood = mood
+            if run.step == .gratitude { run.thanks.mood = mood } else { run.journal.mood = mood }
         case .pause:
             guard var finished else { return }
             finished.mood = mood
@@ -209,10 +240,57 @@ final class AppModel {
         Task { await health.save(mood, at: store.now) }
     }
 
+    // MARK: Recordings
+
+    /// Listens, and hands the recording to `keep` when it ends in any way but being thrown away.
+    func record(keep: @escaping (Recording) -> Void) {
+        player.stop()
+        sound.stop()
+        Task {
+            await recorder.start { [weak self] recording in
+                keep(recording)
+                guard let self else { return }
+                run?.keepWords()
+                store.saveNow()
+                writeOut()
+            }
+        }
+    }
+
+    /// Adds the words of each new recording to its entry, one after the other. Those from the watch have none either.
+    func writeOut() {
+        guard writingOut == nil, store.problem == nil, let next = nextToWriteOut else { return }
+        writingOut = next.file
+        Task {
+            while let recording = nextToWriteOut {
+                writingOut = recording.file
+                do {
+                    let words = try await wordsOf(store.recordings?.url(of: recording))
+                    store.change { $0.writeOut(words, of: recording) }
+                    run?.writeOut(words, of: recording)
+                } catch {
+                    unheard.insert(recording.file)
+                    log.error("A recording can't be written out: \((error as NSError).domain, privacy: .public) \((error as NSError).code)")
+                }
+            }
+            writingOut = nil
+        }
+    }
+
+    private var nextToWriteOut: Recording? { store.library.unwritten.first { !unheard.contains($0.file) } }
+
     // MARK: Coming and going
+
+    func leaveForeground() {
+        recorder.stop()
+        player.stop()
+        store.saveNow()
+    }
 
     func enterForeground() async {
         if store.problem == .closed { store.load() }
+        unheard = []
+        writeOut()
         if run == nil, finished == nil, sheet == nil { time = store.current }
         health.refresh()
         await reminders.refresh()

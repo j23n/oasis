@@ -5,6 +5,8 @@ import SwiftUI
 struct EntryView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(OasisStore.self) private var store
+    @Environment(AppModel.self) private var app
+    @Environment(VoicePlayer.self) private var player
     @State var entry: OasisCore.Entry
     @State private var isDeleted = false
     @State private var asksToDelete = false
@@ -26,7 +28,8 @@ struct EntryView: View {
                     .foregroundStyle(Color.forest)
                     .lineLimit(1...4)
                     .accessibilityLabel("Title")
-                Editor(label: "Your entry", text: $entry.text, isFocused: $isFocused)
+                if let recording = entry.recording { VoiceBar(recording: recording) }
+                Editor(label: "Your entry", placeholder: placeholder, text: $entry.text, isFocused: $isFocused)
                 if entry.mood != nil || entry.fact != nil {
                     Flow(spacing: 8, lineSpacing: 8) {
                         if let mood = entry.mood { Tag(title: mood.title, isMood: true) }
@@ -44,7 +47,12 @@ struct EntryView: View {
         .padding(.bottom, 8)
         .animation(.easeInOut(duration: 0.2), value: isFocused)
         .onChange(of: entry) { _, entry in store.change { $0.save(entry) } }
+        // The words of a recording may arrive while the entry is open.
+        .onChange(of: store.library.entries.first { $0.id == entry.id }) { _, kept in
+            if let kept, kept != entry { entry = kept }
+        }
         .onDisappear {
+            player.stop()
             if isDeleted || entry.isBlank { store.change { $0.delete(entry) } }
             store.saveNow()
         }
@@ -54,6 +62,11 @@ struct EntryView: View {
                 dismiss()
             }
         }
+    }
+
+    private var placeholder: String {
+        guard let recording = entry.recording else { return "Write here" }
+        return app.writingOut == recording.file ? "Writing it down…" : "Add words if you like"
     }
 
     private func quote(_ verse: VerseRef) -> some View {
@@ -71,12 +84,20 @@ struct EntryView: View {
         }
     }
 
+    /// An entry without words shares its sound.
+    @ViewBuilder private var share: some View {
+        if entry.text.isEmpty, let recording = entry.recording, player.canPlay(recording), let sound = player.url(of: recording) {
+            ShareLink(item: sound) { Icon(name: "square.and.arrow.up") }
+        } else {
+            ShareLink(item: "\(entry.name)\n\n\(entry.text)") { Icon(name: "square.and.arrow.up") }
+        }
+    }
+
     private var footer: some View {
         HStack {
             Text("Private to you, and kept on this iPhone.").font(.plain(14)).foregroundStyle(Color.soft)
             Spacer()
-            ShareLink(item: "\(entry.name)\n\n\(entry.text)") { Icon(name: "square.and.arrow.up") }
-                .accessibilityLabel("Share entry")
+            share.accessibilityLabel("Share entry")
             IconButton(icon: "trash", label: "Delete entry") { asksToDelete = true }
         }
         .foregroundStyle(Color.sageDeep)

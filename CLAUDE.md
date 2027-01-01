@@ -29,6 +29,8 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 - A step vibrates at its start and end, always. Only the breaths have a switch.
 - The words of the Bible always come from the Bible text, never from `Content.swift`. Lines that a guide speaks may quote it.
 - A reminder is only a nudge to begin. It never lists the steps or the minutes.
+- A recording and its words stay on the iPhone. The words are added to an entry once, so that they stay away when someone deletes them. The recording is kept.
+- The app asks for the microphone only when someone starts a recording.
 - The app asks for notifications and for saving to Apple Health only after a finished pause or in the settings, once. It asks to read the day only in the journal.
 - Apple Health gets one entry for a whole session, as long as the time that was really spent (`QuietTime`), and moods that someone chose. What is read there is shown in the journal and not kept, except for the one fact that someone adds to an entry. It never goes into a log.
 - A day ends at 4 AM, or an hour before an earlier First Light (`Library.dayStart`), so a late night still belongs to the day before. Use `OasisStore.today` for anything that counts by day. Times and dates next to them stay those of the clock.
