@@ -48,7 +48,7 @@ struct FinishedView: View {
 
     private var next: String {
         guard let next = store.library.next(after: store.minute, on: store.today) else { return "Rest well." }
-        return "Next: \(next.time.shortTitle)\n\(store.label(minute: next.minute))"
+        return "Next: \(next.time.title)\n\(store.label(minute: next.minute))"
     }
 
     private var reminders: some View {

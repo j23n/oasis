@@ -68,7 +68,7 @@
         <path d="M334 230H350V236H334ZM352 232H354V234H352Z" fill="#F8F4EC" opacity="0.9"/>
         <circle cx="108" cy="274" r="22" fill="#FFFFFF" opacity="0.14"/>
         <use href="#close" x="100" y="266" width="16" height="16" color="#F8F4EC"/>
-        <text x="224" y="280" text-anchor="middle" font-size="14" font-weight="600">Midday Pause</text>
+        <text x="224" y="280" text-anchor="middle" font-size="14" font-weight="600">Pause</text>
         <circle cx="314" cy="274" r="22" fill="#EBDCCB"/>
         <use href="#waves" x="305" y="266" color="#2E3D2B"/>
         <circle cx="350" cy="274" r="22" fill="#FFFFFF" opacity="0.14"/>
@@ -112,7 +112,7 @@
         <path d="M718 230H734V236H718ZM736 232H738V234H736Z" fill="#2E3D2B" opacity="0.9"/>
         <circle cx="492" cy="274" r="22" fill="#FFFFFF"/>
         <use href="#close" x="484" y="266" color="#5D5745"/>
-        <text x="608" y="280" text-anchor="middle" font-size="14" font-weight="600" fill="#2E3D2B">Midday Pause</text>
+        <text x="608" y="280" text-anchor="middle" font-size="14" font-weight="600" fill="#2E3D2B">Pause</text>
         <circle cx="734" cy="274" r="22" fill="#FFFFFF"/>
         <use href="#voice" x="725" y="265" color="#5D5745"/>
 
@@ -146,7 +146,7 @@
         <path d="M1102 230H1118V236H1102ZM1120 232H1122V234H1120Z" fill="#F8F4EC" opacity="0.9"/>
         <circle cx="876" cy="274" r="22" fill="#FFFFFF" opacity="0.14"/>
         <use href="#close" x="868" y="266" color="#F8F4EC"/>
-        <text x="992" y="280" text-anchor="middle" font-size="14" font-weight="600">Midday Pause</text>
+        <text x="992" y="280" text-anchor="middle" font-size="14" font-weight="600">Pause</text>
         <circle cx="1118" cy="274" r="22" fill="#FFFFFF" opacity="0.14"/>
         <use href="#voice" x="1109" y="265" color="#F8F4EC"/>
 

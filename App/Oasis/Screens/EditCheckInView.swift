@@ -26,7 +26,7 @@ struct EditCheckInView: View {
                 .padding(.bottom, 14)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Segments(label: "Pause", values: TimeOfDay.allCases, title: \.shortTitle, choice: $time)
+                    Segments(label: "Pause", values: TimeOfDay.allCases, title: \.title, choice: $time)
                     when
                     steps
                     more

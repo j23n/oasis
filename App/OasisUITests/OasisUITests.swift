@@ -108,12 +108,12 @@ final class OasisUITests: XCTestCase {
         func tab(_ name: String) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ", ")).firstMatch
         }
-        XCTAssertTrue(tab("Midday Pause").waitForExistence(timeout: 5))
-        XCTAssertTrue(tab("Midday Pause").isSelected)
+        XCTAssertTrue(tab("Pause").waitForExistence(timeout: 5))
+        XCTAssertTrue(tab("Pause").isSelected)
         tab("First Light").tap()
         see("Again, ")
         XCTAssertTrue(tab("First Light").isSelected)
-        XCTAssertFalse(tab("Midday Pause").isSelected)
+        XCTAssertFalse(tab("Pause").isSelected)
         XCTAssertEqual(tab("First Light").value as? String, "Done today")
         tab("Entrust").tap()
         tap("Begin, 5 minutes")
@@ -312,7 +312,7 @@ final class OasisUITests: XCTestCase {
         see("There are no dates")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark'")).firstMatch.tap()
         see("Reading Mark")
-        let midday = app.switches.matching(NSPredicate(format: "label CONTAINS 'Midday Pause'")).firstMatch
+        let midday = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Pause'")).firstMatch
         XCTAssertTrue(midday.waitForExistence(timeout: 5))
         XCTAssertEqual(midday.value as? String, "0", "No pause reads a plan before someone says so.")
         midday.switches.firstMatch.tap()

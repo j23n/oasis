@@ -77,8 +77,8 @@ struct PauseWidgetView: View {
                 }
                 Spacer(minLength: 0)
             }
-        case .accessoryInline: Label("\(glance.time.shortTitle), \(detail)", systemImage: glance.time.icon)
-        case .accessoryCorner: picture.widgetLabel("\(glance.time.shortTitle), \(detail)")
+        case .accessoryInline: Label("\(glance.time.title), \(detail)", systemImage: glance.time.icon)
+        case .accessoryCorner: picture.widgetLabel("\(glance.time.title), \(detail)")
         default: picture.accessibilityLabel("\(glance.time.title), \(detail)")
         }
     }
