@@ -106,7 +106,8 @@ struct MemorizeView: View {
     }
 
     private func practiced(_ verse: VerseRef, remembered: Bool) {
-        store.change { $0.practiced(verse, remembered: remembered, on: store.today, in: store.calendar) }
+        let today = store.today
+        store.change { $0.practiced(verse, remembered: remembered, on: today, in: store.calendar) }
         let next = store.library.learning.first { $0.ref == verse }.map { Wording.day($0.due, in: store) } ?? "tomorrow"
         words.level = .read
         praise = remembered ? "Well remembered. It comes back \(next)." : "It is yours a little more each time. It comes back \(next)."
@@ -119,7 +120,8 @@ struct MemorizeView: View {
             Text(Bible.text(Passage(verse)) ?? "").font(.display(26)).lineSpacing(5)
             Explanation("Start with this one, or choose another in the Bible: tap a verse, then Learn by heart.")
             MainButton(title: "Learn this verse") {
-                store.change { $0.learn(verse, today: store.today) }
+                let today = store.today
+                store.change { $0.learn(verse, today: today) }
                 choose(verse)
             }
         }
