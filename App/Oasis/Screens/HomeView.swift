@@ -1,7 +1,7 @@
 import OasisCore
 import SwiftUI
 
-/// Today: the oasis, and the day as a list, in which one pause is open.
+/// Today: the oasis, and the day's pauses as tabs, of which one is open.
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
@@ -46,14 +46,11 @@ struct HomeView: View {
     // MARK: The day
 
     private var day: some View {
-        let pauses = store.library.ordered
+        let pause = store.library.checkIn(app.time)
         return VStack(spacing: 0) {
-            ForEach(pauses) { pause in
-                if pause.time != pauses.first?.time { Rule() }
-                if pause.time == app.time { open(pause) } else { row(pause) }
-            }
+            tabs
+            open(pause)
         }
-        .padding(.vertical, 4)
         .card()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Today’s pauses")
@@ -61,53 +58,87 @@ struct HomeView: View {
 
     private func isDone(_ pause: CheckIn) -> Bool { store.library.isDone(pause.time, on: store.today) }
 
-    private func mark(_ pause: CheckIn) -> some View {
-        let isDone = isDone(pause)
-        return Image(systemName: isDone ? "checkmark" : pause.time.icon)
-            .font(.system(size: 14, weight: isDone ? .semibold : .regular))
-            .foregroundStyle(isDone ? Color.white : .sageDeep)
-            .frame(width: 32, height: 32)
-            .background(isDone ? Color.sageDeep : .tint, in: .circle)
-            .accessibilityHidden(true)
+    /// In one line, or in two lines when the names don't fit. Large text stops growing here, and a long
+    /// press shows a name larger, as in iOS's own tab bars.
+    private var tabs: some View {
+        let pauses = store.library.ordered
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                ForEach(pauses) { pause in
+                    tab(pause, in: .rect(topLeadingRadius: 18, topTrailingRadius: 18)) {
+                        VStack(spacing: 3) {
+                            mark(pause)
+                            name(pause).fixedSize()
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 8)
+                    }
+                }
+            }
+            .padding([.horizontal, .top], 6)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 2), spacing: 0) {
+                ForEach(pauses) { pause in
+                    tab(pause, in: .rect(cornerRadius: 18)) {
+                        HStack(spacing: 6) {
+                            mark(pause)
+                            name(pause).minimumScaleFactor(0.7)
+                        }
+                        .padding(.horizontal, 6)
+                        .frame(minHeight: 48)
+                    }
+                }
+            }
+            .padding(6)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .background(Color.tint, in: .rect(topLeadingRadius: Theme.corner, topTrailingRadius: Theme.corner))
     }
 
-    private func row(_ pause: CheckIn) -> some View {
-        Button { withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { app.time = pause.time } } label: {
-            HStack(spacing: 12) {
-                mark(pause)
-                Text(pause.time.title).font(.plain(17, .semibold)).foregroundStyle(Color.forest)
-                Spacer(minLength: 8)
-                Text(store.label(minute: pause.minute)).font(.plain(15)).foregroundStyle(Color.soft)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .frame(minHeight: 54)
-            .contentShape(.rect)
+    private func tab(_ pause: CheckIn, in shape: some Shape, @ViewBuilder label: () -> some View) -> some View {
+        let isOpen = pause.time == app.time
+        return Button { withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { app.time = pause.time } } label: {
+            label()
+                .frame(maxWidth: .infinity)
+                .background { if isOpen { shape.fill(.white) } }
+                .contentShape(.rect)
         }
         .buttonStyle(Pressed())
         .accessibilityLabel("\(pause.time.title), \(store.label(minute: pause.minute))")
         .accessibilityValue(isDone(pause) ? "Done today" : "")
-        .accessibilityHint("Opens this pause")
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Label(pause.time.title, systemImage: pause.time.icon) }
     }
 
+    private func name(_ pause: CheckIn) -> some View {
+        Text(pause.time.title).font(.plain(14, .semibold)).lineLimit(1).foregroundStyle(Color.forest)
+    }
+
+    private func mark(_ pause: CheckIn) -> some View {
+        let isDone = isDone(pause)
+        return Image(systemName: isDone ? "checkmark" : pause.time.icon)
+            .font(.system(size: isDone ? 12 : 18, weight: isDone ? .semibold : .regular))
+            .foregroundStyle(isDone ? Color.white : .sageDeep)
+            .frame(width: 24, height: 24)
+            .background(isDone ? Color.sageDeep : .clear, in: .circle)
+            .accessibilityHidden(true)
+    }
+
+    /// Its name is on the tab, so the time is the title.
     private func open(_ pause: CheckIn) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                mark(pause)
                 VStack(alignment: .leading, spacing: 1) {
-                    Title(pause.time.title, size: 28).foregroundStyle(Color.forest)
-                    Text(store.label(minute: pause.minute) + (isDone(pause) ? ", done today" : ""))
-                        .font(.plain(15)).foregroundStyle(Color.soft)
+                    Title(store.label(minute: pause.minute), size: 28).foregroundStyle(Color.forest)
+                    if isDone(pause) { Text("Done today").font(.plain(15)).foregroundStyle(Color.soft) }
                 }
+                .accessibilityElement(children: .combine)
                 Spacer(minLength: 8)
                 RoundButton(icon: "slider.horizontal.3", label: "Change this pause", look: .flat) { app.sheet = .edit(pause.time) }
             }
             StepIcons(steps: pause.steps)
             MainButton(title: "\(isDone(pause) ? "Again" : "Begin"), \(Wording.minutes(pause.total))") { app.begin(pause.time) }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 10)
-        .padding(.bottom, 16)
+        .padding(16)
     }
 
     // MARK: Under it
