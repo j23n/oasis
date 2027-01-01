@@ -68,7 +68,7 @@ struct NextReadingRow: View {
             } else {
                 CardRow(icon: "book.closed", title: "You have read \(plan.name)", text: "What would you like next?") { app.sheet = .plan }
             }
-        } else if !isLater {
+        } else {
             CardRow(icon: "book.closed", title: "Start a reading plan", text: "A little at a time, without dates") { app.sheet = .plan }
         }
     }

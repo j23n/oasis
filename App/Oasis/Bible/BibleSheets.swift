@@ -39,6 +39,8 @@ struct BookPicker: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 14) {
             SheetHeading(title: "Books", back: back) { dismiss() }
+            // The plan's own list of books leads back to the plan already.
+            if back == nil { NextReadingRow() }
             if Set(books.map { Testament($0) }).count > 1 {
                 Segments(label: "Part of the Bible", values: Testament.allCases, title: \.rawValue, choice: $testament)
             }

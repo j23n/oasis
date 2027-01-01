@@ -10,7 +10,7 @@ A calm app for iPhone and Apple Watch, with a Christian twist. Four times a day 
 - **Eight practices,** in a pause or on their own: breathwork, scripture, silence, gratitude, journaling, prayer, learning a verse by heart and guided meditation. The phone vibrates at the start and end of each step and, if you like, with each breath. Between practices, you choose when to move on.
 - **The whole Bible** (Berean Standard Bible) without a connection: search, bookmark in four colors, share, and learn any bookmark by heart in four levels.
 - **A verse for each morning and evening** of the year, from [Daily Light on the Daily Path](docs/daily-light.md).
-- **A reading plan,** if you want one: a book, the Gospels, or the whole Bible, a few minutes at a time. Each pause reads either a short verse or the next part of your plan. There are no dates, so you can't fall behind. Start one on Today or in the Bible.
+- **A reading plan,** if you want one: a book, the Gospels, or the whole Bible, a few minutes at a time. Each pause reads either a short verse or the next part of your plan. There are no dates, so you can't fall behind. Start one on Today or in the Bible's list of books.
 - **A journal** with prompts, a page for gratitude, and your mood if you like.
 - **Say it instead:** an entry can hold a voice recording. Your iPhone writes the words into the entry, where you can change them. In a language that it can’t write out, the recording stays as it is.
 - **People to pray for:** the prayer step brings up to three names, one at a time, with what you ask for them. Each prayer lasts for a day, for a while, until a day you choose, or always. When its time is over, Oasis asks once how they are, and then lets it rest. The journal keeps the people and the prayers.

@@ -15,7 +15,6 @@ struct BibleView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             bar
-            NextReadingRow().padding(.horizontal, Theme.margin).padding(.bottom, 12)
             if let chapter {
                 ChapterView(chapter: chapter, place: place, picked: $picked, target: app.target, go: go)
                     .id("\(place.book).\(place.chapter)")

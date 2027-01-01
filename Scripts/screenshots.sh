@@ -14,7 +14,7 @@ screens=("$@")
   welcome welcome-2 welcome-3 welcome-4 first-day morning midday evening night after-midnight edit check-in breathe scripture
   silence gratitude journaling journaling-day prayer prayer-end prayer-change prayer-thanks learn guided finished finished-night finished-offer journal journal-day journal-walk
   journal-ask journal-thanks recording recorded entries entries-thanks entry entry-voice people person prayer-add mood mood-words mood-causes bible bible-long books verse search bookmarks memorize settings health
-  chapters plan plan-read plan-return plan-last plan-psalm plan-done plan-page plan-mixed plan-choose plan-finished source bible-plan
+  chapters plan plan-read plan-return plan-last plan-psalm plan-done plan-page plan-mixed plan-choose plan-finished plan-books source
 )
 
 make project
