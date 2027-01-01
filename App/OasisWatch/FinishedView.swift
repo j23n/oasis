@@ -29,7 +29,7 @@ struct FinishedView: View {
         return VStack(alignment: .leading, spacing: 5) {
             WatchTitle("Your \(time.tree.name)\nhas \(visits < 2 ? "sprouted" : "grown")", size: 24)
                 .foregroundStyle(isMoon ? Color.cream : .forest)
-            Text(next).font(.plain(15)).foregroundStyle(isMoon ? Color.onForest : .soft)
+            Text(next).font(.plain(15 * max(0.9, WatchTitle.scale))).foregroundStyle(isMoon ? Color.onForest : .soft)
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 WatchRound(
