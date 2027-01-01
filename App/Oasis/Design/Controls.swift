@@ -32,12 +32,15 @@ struct SoftButton: View {
     var isCalm = false
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
         Button(action: action) {
             Text(title)
                 .font(.plain(16, .semibold))
-                .lineLimit(1)
+                .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
                 .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(isCalm ? Color.cream : .forest)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)

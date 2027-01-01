@@ -5,6 +5,7 @@ import SwiftUI
 struct PeopleView: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var open: [PrayerFor] { store.library.prayers.filter { $0.open != nil } }
     private var resting: [PrayerFor] { store.library.prayers.filter { $0.open == nil } }
@@ -104,7 +105,8 @@ struct PeopleView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(person.name).font(.plain(17, .semibold)).foregroundStyle(Color.forest)
-                    Text(detail).font(.plain(15)).foregroundStyle(Color.soft).lineLimit(2)
+                    Text(detail).font(.plain(15)).foregroundStyle(Color.soft)
+                        .lineLimit(textSize.isAccessibilitySize ? nil : 2)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
