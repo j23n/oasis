@@ -15,6 +15,7 @@ struct MainButton: View {
             Text(title)
                 .font(.plain(17, .semibold))
                 .foregroundStyle(!isEnabled ? Color.soft : isCalm ? .forest : .cream)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
                 .frame(maxWidth: fills ? .infinity : nil, minHeight: 54)
@@ -125,6 +126,66 @@ struct Tile: View {
             .frame(width: side, height: side)
             .background(color.opacity(0.12), in: .rect(cornerRadius: side * 0.36))
             .accessibilityHidden(true)
+    }
+}
+
+/// A white card with an icon and two lines, which opens something.
+struct CardRow: View {
+    let icon: String
+    let title: String
+    let text: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Tile(icon: icon, color: .goldText, side: 44)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.plain(17, .semibold)).foregroundStyle(Color.forest)
+                    Text(text).font(.plain(14)).foregroundStyle(Color.soft)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.soft)
+            }
+            .padding(14)
+            .contentShape(.rect)
+            .card()
+        }
+        .buttonStyle(Pressed())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// One of a few choices below each other, of which one is on.
+struct ChoiceCard: View {
+    let title: String
+    let text: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22))
+                    .foregroundStyle(isOn ? Color.sageDeep : .soft)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.plain(17, .semibold)).foregroundStyle(Color.forest)
+                    Text(text).font(.plain(15)).foregroundStyle(Color.soft)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .contentShape(.rect)
+            .card()
+            .overlay { if isOn { RoundedRectangle(cornerRadius: Theme.corner).strokeBorder(Color.sageDeep, lineWidth: 1.5) } }
+        }
+        .buttonStyle(Pressed())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
     }
 }
 

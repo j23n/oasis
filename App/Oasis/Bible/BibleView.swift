@@ -15,6 +15,7 @@ struct BibleView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             bar
+            NextReadingRow().padding(.horizontal, Theme.margin).padding(.bottom, 12)
             if let chapter {
                 ChapterView(chapter: chapter, place: place, picked: $picked, target: app.target, go: go)
                     .id("\(place.book).\(place.chapter)")
@@ -90,7 +91,7 @@ private struct ChapterView: View {
     let target: VerseRef?
     let go: (String, Int) -> Void
 
-    private var size: CGFloat { [20, 25, 31][min(max(store.library.bibleTextSize, 0), 2)] }
+    private var size: CGFloat { store.library.bibleFontSize }
 
     var body: some View {
         ScrollViewReader { scroll in

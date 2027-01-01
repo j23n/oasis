@@ -18,6 +18,13 @@ final class OasisUITests: XCTestCase {
         button.tap()
     }
 
+    /// For a button that the sheet underneath has as well.
+    private func tapOnTop(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons.matching(identifier: name).allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(button, "There is no \(name) to tap.", file: file, line: line)
+        button?.tap()
+    }
+
     private func see(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let match = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         XCTAssertTrue(match.waitForExistence(timeout: 5), "“\(text)” isn't on the screen.", file: file, line: line)
@@ -164,6 +171,73 @@ final class OasisUITests: XCTestCase {
         see("Learn another bookmark")
     }
 
+    func testReadsAPlanInAPause() {
+        demo("midday")
+        tap("Change this pause")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'What Scripture reads'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'A reading plan'")).firstMatch.tap()
+        see("There are no dates")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark'")).firstMatch.tap()
+        see("Next is Mark 1:1")
+        tapOnTop("Done")
+        see("Your plan, Mark")
+        tapOnTop("Done")
+        see("Next in Mark, 1:1")
+        tap("Begin, 7 minutes")
+        tap("Next")
+        see("Mark 1:1")
+        see("Next time, Mark 1:")
+        tap("Next")
+        tap("Start")
+        tap("Next")
+        tap("Finish")
+        see("Next in Mark, whenever you like")
+    }
+
+    func testGoesOnFromAnotherChapter() {
+        demo("plan-page")
+        see("Next, Mark 4:1–20")
+        tap("Mark 9")
+        see("Next, Mark 9:1")
+        tapOnTop("Read now, 3 minutes")
+        see("Next time, Mark 9:")
+        tap("Finish")
+        tap("Bible")
+        see("Next in your plan, Mark 9:")
+    }
+
+    func testFinishesAPlan() {
+        demo("plan-last")
+        see("This is the end of Mark")
+        tap("Finish")
+        see("You have read Mark")
+        tap("Go on with Luke")
+        see("Reading Luke")
+        see("Next, Luke 1:1")
+    }
+
+    func testReadsTheLastPartAgain() {
+        demo("plan-return")
+        see("Last time, in Mark 3:20–35")
+        tap("Read that first")
+        see("Mark 4:1–20")
+        XCTAssertFalse(app.buttons["Read that first"].exists)
+    }
+
+    func testOpensTheBooksAtTheCurrentOne() {
+        demo("books")
+        let psalms = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Psalms'")).firstMatch
+        XCTAssertTrue(psalms.waitForExistence(timeout: 5))
+        XCTAssertTrue(psalms.isHittable, "The list opens at the current book.")
+        psalms.tap()
+        see("You’re in Psalm 23.")
+        tap("Books")
+        tap("New Testament")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'John'")).firstMatch.tap()
+        tap("John 3")
+        see("Jesus and Nicodemus")
+    }
+
     func testFindsAPlaceInTheBible() {
         demo("bible")
         tap("Search the Bible")
@@ -243,6 +317,22 @@ final class OasisUITests: XCTestCase {
         "mood": ["Also saved to Apple Health."],
         // The same, and 5D5745 on F4EFE5: 6.3
         "mood-words": ["Also saved to Apple Health.", "Choose as many as you like."],
+        // Behind Done, so the audit sees the page's end. Scrolled up, 29271F on FFFFFF: 15.0, and 5D5745 on FFFFFF: 7.2
+        "edit": ["Read to me", "A voice says each step"],
+        // Scrolled out at the top, so the audit sees the heading. In the list, 29271F on F6F1E8: 13.3
+        "books": ["1 Samuel", "2 Samuel", "1 Kings", "1 Chronicles"],
+        // 5D5745 on F6F2E9: 6.4
+        "chapters": ["150 psalms. You’re in Psalm 23."],
+        // The card with the reading is behind the tab bar, as the verse is. Its words have at least 4.9 by their
+        // colors in the code. The button, scrolled up, has 2E3D2B on EBDCCB: 8.6
+        "plan": [
+            "Next in Mark, 4:1–20",
+            "The Parable of the Sower",
+            "Once again Jesus began to teach beside the sea, and such a large crowd gathered around Him that He got into a boat and sat in it, while all the people crowded along the shore.",
+            "Read now, 3 minutes",
+        ],
+        // 29271F on F6F2E9: 13.4
+        "plan-choose": ["There are no dates, so you can’t fall behind. Your place is kept if you switch."],
         // 29271F on FFFFFF: 15.0
         "verse": ["Joy", "Peace", "Growth", "Love"],
         // 29271F on F5F1E8: 13.3 at the top of the list, and on F1ECE0: 12.7 at its end
@@ -271,6 +361,7 @@ final class OasisUITests: XCTestCase {
         let screens = [
             "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "finished", "journal", "journal-day", "entries",
             "mood", "mood-words", "bible", "verse", "bookmarks", "memorize", "settings", "health", "welcome",
+            "books", "chapters", "plan", "plan-read", "plan-page", "plan-choose", "plan-finished", "source",
         ]
         for screen in screens {
             demo(screen)

@@ -70,7 +70,8 @@ struct RunView: View {
     @ViewBuilder private var step: some View {
         switch model.step {
         case .breathe: BreatheStep(model: model)
-        case .scripture: ScriptureStep(reading: model.reading)
+        case .scripture:
+            if let plan = model.plan { PlanStep(reading: plan) } else { ScriptureStep(reading: model.reading) }
         case .silence: SilenceStep(model: model)
         case .gratitude: WritingStep(title: "What are you thankful for?", text: $model.thanks, isWriting: $isWriting)
         case .journaling:

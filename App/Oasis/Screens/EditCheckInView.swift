@@ -8,6 +8,7 @@ struct EditCheckInView: View {
     @Environment(Reminders.self) private var reminders
     @Environment(\.dynamicTypeSize) private var typeSize
     @State var time: TimeOfDay
+    @State private var choosesSource = Demo.showsSource
 
     private var pause: CheckIn { store.library.checkIn(time) }
 
@@ -37,6 +38,9 @@ struct EditCheckInView: View {
             MainButton(title: "Done") { dismiss() }
                 .padding(.horizontal, Theme.margin)
                 .padding(.vertical, 10)
+        }
+        .sheet(isPresented: $choosesSource) {
+            ScriptureSourceView(time: time).page().preferredColorScheme(.light)
         }
     }
 
@@ -146,6 +150,7 @@ struct EditCheckInView: View {
 
     private var settings: some View {
         VStack(spacing: 0) {
+            if pause.steps.contains(.scripture) { source }
             SwitchRow(
                 title: "Remind me",
                 text: pause.reminds && reminders.permission == .denied
@@ -164,5 +169,30 @@ struct EditCheckInView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 2)
         .card()
+    }
+
+    /// Opens the choice between a verse and the plan.
+    private var source: some View {
+        let plan = store.library.readsPlan(time) ? store.library.plan : nil
+        return Button { choosesSource = true } label: {
+            HStack(spacing: 12) {
+                Tile(icon: "book.closed")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("What Scripture reads").font(.plain(16, .semibold))
+                    Text(plan.map { "Your plan, \($0.title)" } ?? "A verse for the moment").font(.plain(14)).foregroundStyle(Color.soft)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.soft)
+            }
+            .padding(.vertical, 8)
+            .frame(minHeight: 66)
+            .contentShape(.rect)
+            .overlay(alignment: .bottom) { Rule() }
+        }
+        .buttonStyle(Pressed())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }

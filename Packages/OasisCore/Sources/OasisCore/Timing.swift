@@ -90,6 +90,9 @@ public struct Session: Equatable, Sendable {
         if !steps[0].hasClock { clock.start(at: now) }
     }
 
+    /// How long a step takes, if it is one of these.
+    public func length(of step: Practice) -> Int? { steps.firstIndex(of: step).map { lengths[$0] } }
+
     public var step: Practice { steps[index] }
     public var minutes: Int { lengths[index] }
     public var isLast: Bool { index == steps.count - 1 }
