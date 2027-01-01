@@ -59,7 +59,7 @@ final class RunModel: Identifiable {
         day = store.today
         reading = Content.reading(for: look, on: day, in: store.calendar)
         guide = Content.guide(for: look)
-        journal = OasisCore.Entry(id: pagesEntry, title: Content.prompt(store.library.prompt), text: "", date: now)
+        journal = OasisCore.Entry(id: pagesEntry, title: Content.prompt(store.library.prompt), text: "", date: store.now)
         let verse = learning ?? store.library.dueVerse(on: day) ?? reading.passage.first
         self.learning = verse
         words = HiddenWords(Bible.text(Passage(verse)) ?? "", level: .hints)
