@@ -465,13 +465,11 @@ final class OasisUITests: XCTestCase {
         "plan-page": ["The Demons and the Pigs"],
         // 5D5745 on F6F2E9: 6.4
         "chapters": ["150 psalms. You’re in Psalm 23."],
-        // The card with the reading is behind the tab bar, as the verse is. Its words have at least 4.9 by their
-        // colors in the code. The button, scrolled up, has 2E3D2B on EBDCCB: 8.6
+        // The white card with the verse is behind the tab bar. Scrolled up, 5D5745 on FFFFFF: 7.2, and
+        // 2E3D2B on FFFFFF: 11.6
         "plan": [
-            "Next in Mark, 4:1–20",
-            "The Parable of the Sower",
-            "Once again Jesus began to teach beside the sea, and such a large crowd gathered around Him that He got into a boat and sat in it, while all the people crowded along the shore.",
-            "Read now, 3 minutes",
+            "Verse for today",
+            "I have told you these things so that in Me you may have peace. In the world you will have tribulation. But take courage; I have overcome the world!",
         ],
         // 29271F on F6F2E9: 13.4
         "plan-choose": ["There are no dates, so you can’t fall behind. Your place is kept if you switch."],
