@@ -13,6 +13,8 @@ struct OasisApp: App {
                 .environment(app.reminders)
                 .environment(app.health)
                 .environment(app.reader)
+                .environment(app.recorder)
+                .environment(app.player)
         }
     }
 }

@@ -24,9 +24,16 @@ struct JournalView: View {
             }
             switch app.journalSide {
             case .write:
-                JournalWriter(
-                    entry: $app.draft, isFocused: $isWriting, moodPlace: .draft,
-                    changePrompt: another, removeFact: dropFact, saveIsFilled: true, save: save)
+                VStack(spacing: 10) {
+                    JournalPage(
+                        entry: $app.draft, isFocused: $isWriting, changePrompt: another, toggleGratitude: app.toggleGratitude)
+                    JournalTools(entry: $app.draft, isFocused: $isWriting, moodPlace: .draft) {
+                        Spacer(minLength: 0)
+                        MainButton(title: "Save", fills: false, action: save).disabled(app.draft.isBlank)
+                    }
+                }
+                .padding(.bottom, isWriting ? 10 : 0)
+                .background { JournalPaper() }
             case .entries: EntriesView()
             case .people: PeopleView()
             }
@@ -37,14 +44,9 @@ struct JournalView: View {
     }
 
     private func another() {
-        if app.draft.fact != nil { return dropFact() }
+        if app.draft.fact != nil { return app.draft.drop(prompt: Content.prompt(app.store.library.prompt)) }
         app.store.change { $0.prompt += 1 }
         if app.store.library.draft != nil { app.draft.title = Content.prompt(app.store.library.prompt) }
-    }
-
-    private func dropFact() {
-        app.draft.fact = nil
-        app.draft.title = Content.prompt(app.store.library.prompt)
     }
 
     private func save() {
@@ -54,54 +56,94 @@ struct JournalView: View {
     }
 }
 
-/// The question and room to write come first. The day from Apple Health folds away under it.
-struct JournalWriter: View {
+/// The white page under what someone writes.
+struct JournalPaper: View {
+    var body: some View {
+        UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
+            .fill(.white)
+            .ignoresSafeArea(.container, edges: .bottom)
+            .shadow(color: Color.forest.opacity(0.07), radius: 12, y: -6)
+    }
+}
+
+extension OasisCore.Entry {
+    /// What the page asks. Gratitude is kept under a title of its own.
+    var question: String { kind == .gratitude && title == Self.thanks ? "What are you thankful for?" : title }
+
+    /// Makes something from the day the question of this entry.
+    mutating func take(_ fact: DayFact) {
+        self.fact = fact
+        kind = .journal
+        title = fact.question
+    }
+
+    /// Takes what came from the day out again, and its question with it.
+    mutating func drop(prompt: String) {
+        fact = nil
+        if kind == .journal { title = prompt }
+    }
+}
+
+/// A question and room to write, which gets all the height that is left.
+struct JournalPage: View {
     @Environment(AppModel.self) private var app
-    @Environment(HealthLog.self) private var health
-    @Environment(\.scenePhase) private var phase
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var entry: OasisCore.Entry
     let isFocused: FocusState<Bool>.Binding
-    let moodPlace: AppModel.MoodFor
-    let changePrompt: () -> Void
-    let removeFact: () -> Void
-    let saveIsFilled: Bool
-    let save: () -> Void
-    @State private var showsDay = false
+    var changePrompt: (() -> Void)?
+    var toggleGratitude: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 8) {
-                Title(entry.title, size: 27).foregroundStyle(Color.forest).frame(maxWidth: .infinity, alignment: .leading)
-                RoundButton(icon: "chevron.right", label: "Another question", look: .flat, action: changePrompt)
+                Title(entry.question, size: 24)
+                    .foregroundStyle(Color.forest)
+                    .padding(.top, 7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let toggleGratitude { gratitude(toggleGratitude) }
+                if let changePrompt, entry.kind == .journal {
+                    RoundButton(icon: "chevron.right", label: "Another question", look: .flat, action: changePrompt)
+                }
             }
             .padding(.leading, 24)
             .padding(.trailing, Theme.margin)
-            Editor(label: "Your entry", text: $entry.text, isFocused: isFocused)
+            Editor(label: "Your entry", placeholder: placeholder, text: $entry.text, isFocused: isFocused)
                 .padding(.horizontal, 24)
                 .frame(minHeight: 60)
-            VStack(spacing: 10) {
-                if let fact = entry.fact {
-                    attachment(fact.title, fact.kind.icon, "Take it out of this entry", remove: removeFact)
+            if entry.fact != nil || entry.verse != nil {
+                VStack(spacing: 10) {
+                    if let fact = entry.fact {
+                        attachment(fact.title, fact.kind.icon, "Take it out of this entry") {
+                            entry.drop(prompt: Content.prompt(app.store.library.prompt))
+                        }
+                    }
+                    if let verse = entry.verse {
+                        attachment(Bible.name(verse), "book.closed", "Remove the verse") { entry.verse = nil }
+                    }
                 }
-                if let verse = entry.verse {
-                    attachment(Bible.name(verse), "book.closed", "Remove the verse") { entry.verse = nil }
-                }
-                dock
+                .padding(.horizontal, Theme.margin)
             }
-            .padding(.horizontal, Theme.margin)
-            if !isFocused.wrappedValue, app.asksForDay || !health.reading.isEmpty { day }
         }
-        .padding(.top, 20)
-        .padding(.bottom, isFocused.wrappedValue ? 10 : 0)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
-                .fill(.white)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .shadow(color: Color.forest.opacity(0.07), radius: 12, y: -6)
+        .padding(.top, 14)
+    }
+
+    private var placeholder: String {
+        if let recording = entry.recording { return app.writingOut == recording.file ? "Writing it down…" : "Add words if you like" }
+        return app.recorder.isRecording ? "" : "Write here, or say it"
+    }
+
+    private func gratitude(_ toggle: @escaping () -> Void) -> some View {
+        let isOn = entry.kind == .gratitude
+        return Button(action: toggle) {
+            Image(systemName: Practice.gratitude.icon)
+                .font(.system(size: 17))
+                .foregroundStyle(isOn ? Color.white : Practice.gratitude.color)
+                .frame(width: Theme.touch, height: Theme.touch)
+                .background(isOn ? Practice.gratitude.color : .cream, in: .circle)
+                .contentShape(.circle)
         }
-        .task(id: phase) { if phase == .active { await health.look() } }
-        .onAppear { if Demo.showsDay { showsDay = true } }
+        .buttonStyle(Pressed())
+        .accessibilityLabel("Gratitude")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func attachment(_ title: String, _ icon: String, _ label: String, remove: @escaping () -> Void) -> some View {
@@ -114,73 +156,139 @@ struct JournalWriter: View {
         .padding(.leading, 14)
         .background(Color.cream, in: .rect(cornerRadius: 16))
     }
+}
 
-    private var dock: some View {
-        HStack(spacing: 10) {
-            Button { app.sheet = .mood(moodPlace) } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "face.smiling").font(.system(size: 18))
-                    Text(entry.mood?.title ?? "Mood").font(.plain(16, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                .foregroundStyle(Color.sageDeep)
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                .background(Color.cream, in: Capsule(style: .circular))
-                .contentShape(.capsule)
-            }
-            .buttonStyle(Pressed())
-            .accessibilityLabel(entry.mood.map { "Mood, \($0.title)" } ?? "Mood")
-            if isFocused.wrappedValue {
-                RoundButton(icon: "keyboard.chevron.compact.down", label: "Close the keyboard", look: .flat) {
-                    isFocused.wrappedValue = false
-                }
-            }
-            saveButton
+/// Everything that goes with the words, in one slim row: the voice, the mood and the day.
+struct JournalTools<Trailing: View>: View {
+    @Environment(AppModel.self) private var app
+    @Environment(HealthLog.self) private var health
+    @Environment(VoiceRecorder.self) private var recorder
+    @Environment(VoicePlayer.self) private var player
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
+    @Binding var entry: OasisCore.Entry
+    let isFocused: FocusState<Bool>.Binding
+    let moodPlace: AppModel.MoodFor
+    var offersDay = true
+    /// What ends the row, such as Save.
+    @ViewBuilder let trailing: Trailing
+    @State private var showsDay = false
+
+    private var hasDay: Bool { offersDay && !isFocused.wrappedValue && (app.asksForDay || !health.reading.isEmpty) }
+
+    var body: some View {
+        @Bindable var recorder = recorder
+        VStack(spacing: 10) {
+            if showsDay, hasDay, !recorder.isRecording { day }
+            HStack(spacing: 8) { if recorder.isRecording { listening } else { buttons } }
+                .frame(minHeight: 54)
+                .padding(.horizontal, Theme.margin)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        }
+        .task(id: phase) { if offersDay, phase == .active { await health.look() } }
+        .onAppear { if Demo.showsDay { showsDay = true } }
+        .onDisappear {
+            recorder.stop()
+            player.stop()
+        }
+        .alert("Oasis can’t hear you", isPresented: $recorder.isDenied) {
+            Button("Open settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+            Button("Not now", role: .cancel) {}
+        } message: {
+            Text("The microphone is off for Oasis. You can turn it on in iOS’s settings.")
+        }
+        .alert("That didn’t work", isPresented: $recorder.hasFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The recording couldn’t be made. Your words are still here.")
         }
     }
 
-    @ViewBuilder private var saveButton: some View {
-        if saveIsFilled {
-            MainButton(title: "Save", fills: false, action: save)
-                .disabled(entry.isBlank)
+    // MARK: The voice
+
+    @ViewBuilder private var listening: some View {
+        tool("trash", "Throw this recording away", color: .soft) { recorder.discard() }
+        VoiceBars(levels: recorder.levels).frame(height: 40)
+        Text(Recording(file: "", seconds: Int(recorder.seconds)).length)
+            .font(.plain(15)).monospacedDigit().foregroundStyle(Color.soft)
+            .accessibilityLabel("Recording")
+        tool("stop.fill", "Stop and keep the recording", color: .forest, fill: .blush) { recorder.stop() }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if let recording = entry.recording {
+            heard(recording)
         } else {
-            LinkButton(title: "Save", action: save)
-                .disabled(entry.isBlank)
+            tool("mic", "Record a voice message", color: .forest, fill: .blush) {
+                isFocused.wrappedValue = false
+                app.record { entry.recording = $0 }
+            }
         }
+        tool("face.smiling", "Mood", value: entry.mood?.title, color: entry.mood == nil ? .sageDeep : .white,
+             fill: entry.mood == nil ? .cream : .sageDeep) { app.sheet = .mood(moodPlace) }
+        if hasDay {
+            tool("sun.max", "From your day", value: showsDay ? "Open" : "Closed", fill: showsDay ? Color(0xDDE3D5) : .cream) {
+                withAnimation(.easeInOut(duration: 0.25)) { showsDay.toggle() }
+            }
+        }
+        if isFocused.wrappedValue {
+            tool("keyboard.chevron.compact.down", "Close the keyboard", color: .soft) { isFocused.wrappedValue = false }
+        }
+        trailing
     }
 
-    // MARK: From your day
-
-    private var day: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Rule()
-            Button { withAnimation(.easeInOut(duration: 0.25)) { showsDay.toggle() } } label: {
-                HStack(spacing: 8) {
-                    Text("From your day").font(.plain(15, .semibold)).lineLimit(1).foregroundStyle(Color.forest)
-                    if !health.facts.isEmpty, !app.asksForDay, !typeSize.isAccessibilitySize {
-                        Text("\(health.facts.count) to write about").font(.plain(15)).lineLimit(1)
-                    }
-                    Spacer()
-                    Image(systemName: showsDay ? "chevron.down" : "chevron.up").font(.system(size: 14, weight: .medium))
+    private func heard(_ recording: Recording) -> some View {
+        HStack(spacing: 0) {
+            Button { player.toggle(recording) } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: player.isPlaying(recording) ? "pause.fill" : "play.fill").font(.system(size: 15))
+                    Text(player.time(of: recording)).font(.plain(16, .semibold)).monospacedDigit().lineLimit(1).fixedSize()
                 }
-                .foregroundStyle(Color.soft)
-                .padding(.horizontal, 24)
+                .padding(.leading, 14)
                 .frame(minHeight: 48)
                 .contentShape(.rect)
             }
             .buttonStyle(Pressed())
-            .accessibilityValue(showsDay ? "Open" : "Closed")
-            if showsDay {
-                if app.asksForDay {
-                    // Large text scrolls, so that the page keeps its place.
-                    ViewThatFits(in: .vertical) {
-                        ask
-                        ScrollView { ask }
-                    }
-                } else {
-                    facts
-                }
+            .accessibilityLabel(player.isPlaying(recording) ? "Pause" : "Play the recording")
+            .accessibilityValue(recording.spokenLength)
+            IconButton(icon: "xmark", label: "Delete the recording", size: 13) {
+                player.stop()
+                entry.recording = nil
             }
+        }
+        .foregroundStyle(Color.forest)
+        .background(Color.blush, in: Capsule(style: .circular))
+    }
+
+    private func tool(
+        _ icon: String, _ label: String, value: String? = nil, color: Color = .sageDeep, fill: Color = .cream,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 18))
+                .foregroundStyle(color)
+                .frame(width: 48, height: 48)
+                .background(fill, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(Pressed())
+        .accessibilityLabel(label)
+        .accessibilityValue(value ?? "")
+        .accessibilityShowsLargeContentViewer { Label(label, systemImage: icon) }
+    }
+
+    // MARK: From your day
+
+    @ViewBuilder private var day: some View {
+        if app.asksForDay {
+            // Large text scrolls, so that the page keeps its place.
+            ViewThatFits(in: .vertical) {
+                ask
+                ScrollView { ask }
+            }
+        } else {
+            facts
         }
     }
 
@@ -228,9 +336,8 @@ struct JournalWriter: View {
     private func card(_ fact: DayFact) -> some View {
         let isOn = entry.fact == fact
         return Button {
-            if isOn { return removeFact() }
-            entry.fact = fact
-            entry.title = fact.question
+            if isOn { return entry.drop(prompt: Content.prompt(app.store.library.prompt)) }
+            entry.take(fact)
             withAnimation(.easeInOut(duration: 0.25)) { showsDay = false }
         } label: {
             VStack(alignment: .leading, spacing: 0) {
@@ -261,21 +368,45 @@ struct JournalWriter: View {
 private struct EntriesView: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
+    @Environment(VoicePlayer.self) private var player
+    @State private var onlyGratitude = Demo.onlyGratitude
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
-                if store.library.entries.isEmpty {
-                    Explanation("What you write is kept here, and only on this iPhone.").padding(6)
+                HStack(spacing: 8) {
+                    Pill(title: "All", isOn: !onlyGratitude) { onlyGratitude = false }
+                    Pill(title: "Gratitude", icon: Practice.gratitude.icon, isOn: onlyGratitude) { onlyGratitude = true }
                 }
-                ForEach(store.library.entries) { entry in
-                    Button { app.sheet = .entry(entry) } label: { row(entry) }.buttonStyle(Pressed())
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Show")
+                if entries.isEmpty {
+                    Explanation(onlyGratitude
+                        ? "What you are thankful for is kept here." : "What you write or say is kept here, and only on this iPhone.")
+                        .padding(6)
                 }
+                ForEach(entries) { entry in card(entry) }
             }
             .padding(.horizontal, Theme.margin)
             .padding(.top, 4)
             .padding(.bottom, 16)
         }
+        .onDisappear { player.stop() }
+    }
+
+    private var entries: [OasisCore.Entry] {
+        onlyGratitude ? store.library.entries.filter { $0.kind == .gratitude } : store.library.entries
+    }
+
+    /// The recording plays in its place. The rest opens the entry.
+    private func card(_ entry: OasisCore.Entry) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { app.sheet = .entry(entry) } label: { row(entry) }.buttonStyle(Pressed())
+            if let recording = entry.recording {
+                ListenButton(recording: recording).padding(.leading, 20).padding(.top, -4).padding(.bottom, 16)
+            }
+        }
+        .card()
     }
 
     private func row(_ entry: OasisCore.Entry) -> some View {
@@ -289,9 +420,6 @@ private struct EntriesView: View {
             .frame(minHeight: 28)
             Text(entry.name).font(.display(23)).foregroundStyle(Color.forest)
             if !entry.text.isEmpty { Text(entry.text).font(.plain(16)).lineSpacing(3).lineLimit(2) }
-            if let recording = entry.recording {
-                Label("Voice recording, \(recording.length)", systemImage: "waveform").font(.plain(14)).foregroundStyle(Color.sageDeep)
-            }
             if let fact = entry.fact {
                 Label(fact.title, systemImage: fact.kind.icon).font(.plain(14)).foregroundStyle(Color.sageDeep)
             }
@@ -301,6 +429,5 @@ private struct EntriesView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
         .contentShape(.rect)
-        .card()
     }
 }

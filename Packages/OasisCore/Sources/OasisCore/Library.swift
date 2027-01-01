@@ -11,10 +11,21 @@ public enum BookmarkColor: String, Codable, CaseIterable, Sendable, Identifiable
 public struct Recording: Codable, Equatable, Sendable {
     public let file: String
     public let seconds: Int
+    /// The words are in the entry's text. They are added once, so that they stay away when someone deletes them.
+    public var isWrittenOut: Bool
 
-    public init(file: String, seconds: Int) {
+    public init(file: String, seconds: Int, isWrittenOut: Bool = false) {
         self.file = file
         self.seconds = seconds
+        self.isWrittenOut = isWrittenOut
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            file: try values.decode(String.self, forKey: .file),
+            seconds: try values.decode(Int.self, forKey: .seconds),
+            isWrittenOut: try values.decodeIfPresent(Bool.self, forKey: .isWrittenOut) ?? false)
     }
 
     /// "1:05"
@@ -73,6 +84,16 @@ public struct Entry: Codable, Equatable, Sendable, Identifiable {
 
     /// A mood or a recording is worth keeping without words.
     public var isBlank: Bool { mood == nil && recording == nil && text.allSatisfy(\.isWhitespace) }
+
+    /// Adds what was said in a recording after the text, if this entry still has it and misses the words.
+    public mutating func writeOut(_ words: String, of recording: Recording) {
+        guard self.recording?.file == recording.file, self.recording?.isWrittenOut == false else { return }
+        self.recording?.isWrittenOut = true
+        let words = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return }
+        let before = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        text = before.isEmpty ? words : before + "\n\n" + words
+    }
 
     /// The title, or the start of the text when it has none.
     public var name: String {
@@ -215,6 +236,16 @@ public struct Library: Codable, Equatable, Sendable {
 
     /// The sound files that the journal still needs.
     public var recordings: Set<String> { Set((entries + [draft].compactMap(\.self)).compactMap(\.recording?.file)) }
+
+    /// The recordings whose words aren't in their entry yet, the newest first.
+    public var unwritten: [Recording] {
+        ([draft].compactMap(\.self) + entries).compactMap(\.recording).filter { !$0.isWrittenOut }
+    }
+
+    public mutating func writeOut(_ words: String, of recording: Recording) {
+        draft?.writeOut(words, of: recording)
+        for index in entries.indices { entries[index].writeOut(words, of: recording) }
+    }
 
     public mutating func delete(_ prayer: PrayerFor) { prayers.removeAll { $0.id == prayer.id } }
 

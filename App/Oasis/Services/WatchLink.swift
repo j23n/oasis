@@ -8,6 +8,8 @@ import os
 final class WatchLink: NSObject, WCSessionDelegate {
     private static let received = "watch.received"
 
+    /// Called after something from the watch is in the library.
+    var didMerge: () -> Void = {}
     private let store: OasisStore
     private let health: HealthLog
     private let settings: UserDefaults
@@ -75,6 +77,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
         received = known
         for handover in arrived where known.contains(handover.id) { inbox.remove(handover.id) }
         send()
+        didMerge()
     }
 
     private nonisolated func keep(_ data: Any?, sound: URL? = nil) {

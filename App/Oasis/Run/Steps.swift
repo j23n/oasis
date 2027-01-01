@@ -163,24 +163,6 @@ struct ScriptureStep: View {
     }
 }
 
-struct WritingStep: View {
-    let title: String
-    @Binding var text: String
-    var isWriting: FocusState<Bool>.Binding
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Title(title, size: 29).foregroundStyle(Color.forest)
-            Editor(label: title, text: $text, isFocused: isWriting)
-        }
-        .padding(22)
-        .card()
-        .padding(.horizontal, Theme.margin)
-        .padding(.top, 18)
-        .padding(.bottom, 8)
-    }
-}
-
 struct LearnStep: View {
     @Binding var words: HiddenWords
     let verse: VerseRef

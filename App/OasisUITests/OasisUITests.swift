@@ -45,7 +45,7 @@ final class OasisUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Next"].exists, "Silence waits for Start.")
         tap("Start")
         tap("Next")
-        let words = app.textViews["What are you thankful for?"]
+        let words = app.textViews["Your entry"]
         XCTAssertTrue(words.waitForExistence(timeout: 5))
         words.tap()
         words.typeText("The first warm day")
@@ -140,7 +140,7 @@ final class OasisUITests: XCTestCase {
         let words = app.textViews["Your entry"]
         words.tap()
         words.typeText("The river path was empty.")
-        tap("Save")
+        tap("Close the keyboard")
         tap("Mood")
         see("How do you feel right now?")
         tap("Done")
@@ -150,6 +150,46 @@ final class OasisUITests: XCTestCase {
         see("38 minute walk")
         see("Slightly pleasant")
         see("The river path was empty.")
+    }
+
+    /// The demo only pretends to listen, so no microphone is needed.
+    func testSaysWhatItIsThankfulFor() {
+        demo("journal")
+        tap("Record a voice message")
+        tap("Throw this recording away")
+        tap("Gratitude")
+        see("What are you thankful for?")
+        tap("Record a voice message")
+        sleep(2)
+        tap("Stop and keep the recording")
+        see("Play the recording")
+        let words = app.textViews["Your entry"]
+        let isWritten = expectation(for: NSPredicate(format: "value CONTAINS 'Ruth called'"), evaluatedWith: words)
+        wait(for: [isWritten], timeout: 5)
+        tap("Save")
+        tap("Gratitude")
+        XCTAssertFalse(app.staticTexts["Everyone at one table"].exists, "Only gratitude is shown.")
+        tap("Listen")
+        tap("Pause")
+        see("Thankful for")
+    }
+
+    /// Gratitude in a pause is a page of the journal, and can be said too.
+    func testSaysItInAPause() {
+        demo("gratitude")
+        tap("Record a voice message")
+        sleep(2)
+        tap("Stop and keep the recording")
+        tap("Delete the recording")
+        tap("Record a voice message")
+        sleep(1)
+        XCTAssertFalse(app.buttons["Finish"].exists, "The recording ends first.")
+        tap("Stop and keep the recording")
+        tap("Finish")
+        tap("Journal")
+        tap("Entries")
+        XCTAssertTrue(app.buttons["Listen"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "Listen").count, 2, "The made-up one, and the new one.")
     }
 
     func testPraysForAFewPeople() {
@@ -364,8 +404,11 @@ final class OasisUITests: XCTestCase {
         // 2E3D2B on FFFFFF: 11.5
         "journal": ["Write"],
         "journal-day": ["Write"],
-        // 2E3D2B on E0E0D3: 8.7
-        "entries": ["Write"],
+        "journal-thanks": ["Write"],
+        "recorded": ["Write"],
+        // 2E3D2B on E0E0D3: 8.7. The last card is partly behind the tab bar, so the audit sees the bar.
+        // Scrolled up, 2E3D2B on FFFFFF: 11.5, and 29271F on FFFFFF: 15.0
+        "entries": ["Write", "What do you want to carry into tomorrow?", "Less than I packed. The people, mostly."],
         "people": ["Write"],
         // F8F4EC on 4D5E48: 6.4
         "prayer": ["Something changed"],
@@ -423,7 +466,8 @@ final class OasisUITests: XCTestCase {
         // One run lists everything that it finds.
         continueAfterFailure = true
         let screens = [
-            "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "prayer-change", "prayer-thanks", "finished", "journal", "journal-day", "entries", "people", "person", "prayer-add",
+            "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "prayer-change", "prayer-thanks", "finished", "journal", "journal-day",
+            "journal-thanks", "recorded", "entries", "entry-voice", "people", "person", "prayer-add",
             "mood", "mood-words", "bible", "verse", "bookmarks", "memorize", "settings", "health", "welcome",
             "books", "chapters", "plan", "plan-read", "plan-page", "plan-choose", "plan-finished", "source",
         ]

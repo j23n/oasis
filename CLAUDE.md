@@ -34,6 +34,8 @@ A calm check-in app for iPhone and Apple Watch, with a Christian twist. The READ
 - The words of the Bible always come from the Bible text, never from `Content.swift`. The daily verse is a reference from `DailyLight.txt` ([docs/daily-light.md](docs/daily-light.md)). Lines that a guide speaks may quote it.
 - On the watch a pause leaves out Scripture and learning by heart (`CheckIn.onWatch`), and the journal is only spoken. The iPhone owns everything: it sends a `WatchSnapshot`, and the watch sends a `Handover` for each thing that was finished and keeps it until the iPhone confirms it. A handover can come twice, late or while the iPhone is locked. The names to pray for never go into the library that the watch face reads.
 - A reminder is only a nudge to begin. It never lists the steps or the minutes.
+- A recording and its words stay on the iPhone. The words are added to an entry once, so that they stay away when someone deletes them. The recording is kept.
+- The app asks for the microphone only when someone starts a recording.
 - The app asks for notifications and for saving to Apple Health only after a finished pause or in the settings, once. It asks to read the day only in the journal.
 - Apple Health gets one entry for a whole session, as long as the time that was really spent (`QuietTime`), and moods that someone chose. What is read there is shown in the journal and not kept, except for the one fact that someone adds to an entry. It never goes into a log.
 - A day ends at 4 AM, or an hour before an earlier First Light (`Library.dayStart`), so a late night still belongs to the day before. Use `OasisStore.today` for anything that counts by day. Times and dates next to them stay those of the clock.

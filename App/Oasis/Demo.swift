@@ -31,7 +31,11 @@ enum Demo {
         if !show.hasPrefix("welcome") { settings.set(true, forKey: "welcomed") }
         let app = AppModel(
             store: store, reminders: Reminders(isDemo: true), health: HealthLog(settings: settings, isDemo: true, demo: facts),
-            settings: settings, sound: SoundPlayer(isSilent: true))
+            settings: settings, sound: SoundPlayer(isSilent: true),
+            wordsOf: { _ in
+                try await Task.sleep(for: .seconds(1))
+                return spoken
+            })
         open(show, in: app)
         return app
     }
@@ -40,6 +44,8 @@ enum Demo {
         .movement("walk", minutes: 38, at: "11:10 AM"), .daylight(minutes: 52), .sleep(minutes: 430),
         .mood(Mood(2), at: "9:20 AM"),
     ].compactMap(\.self)
+
+    private static let spoken = "Ruth called on her way home, just to tell me about her day. I had forgotten how good that is."
 
     private static func library(_ show: String, today: Date, calendar: Calendar) -> Library {
         var library = Library()
@@ -62,6 +68,14 @@ enum Demo {
             library.save(OasisCore.Entry(
                 title: title, text: text, date: date, mood: back == 2 ? nil : Mood(2, words: [back == 0 ? .joyful : .grateful]),
                 fact: back == 2 ? .sleep(minutes: 440) : nil))
+        }
+        library.save(OasisCore.Entry(
+            kind: .gratitude, title: OasisCore.Entry.thanks, text: spoken, date: day.adding(-1, in: calendar).date(in: calendar),
+            recording: Recording(file: "ruth.m4a", seconds: 24, isWrittenOut: true)))
+        if show == "recorded" {
+            library.draft = OasisCore.Entry(
+                kind: .gratitude, title: OasisCore.Entry.thanks, text: spoken, date: today,
+                recording: Recording(file: "draft.m4a", seconds: 24, isWrittenOut: true))
         }
         if show == "journal-walk", let walk = facts.first {
             library.draft = OasisCore.Entry(
@@ -147,9 +161,18 @@ enum Demo {
         case "bookmarks": (app.tab, app.sheet) = (.bible, .bookmarks)
         case "verse": app.tab = .bible
         case "journal", "journal-day", "journal-ask", "journal-walk": app.tab = .journal
-        case "entries":
+        case "journal-thanks", "recorded":
+            app.tab = .journal
+            if show == "journal-thanks" { app.toggleGratitude() }
+        case "recording":
+            app.tab = .journal
+            app.record { app.draft.recording = $0 }
+        case "entries", "entries-thanks":
             app.tab = .journal
             app.isOnWhite = false
+        case "entry-voice":
+            app.tab = .journal
+            app.sheet = app.store.library.entries.first { $0.recording != nil }.map { .entry($0) }
         case "entry":
             app.tab = .journal
             app.sheet = app.store.library.entries.first.map { .entry($0) }
@@ -179,6 +202,10 @@ enum Demo {
     static var openBook: Book? { show == "chapters" ? Bible.book("PSA") : nil }
     static var showsSource: Bool { show == "source" }
     static var showsDay: Bool { show == "journal-day" || show == "journal-ask" || show == "journaling-day" }
+    /// The entries start with only those about gratitude.
+    static var onlyGratitude: Bool { show == "entries-thanks" }
+    /// How the made-up recording sounds, as it has no file.
+    static let levels: [Float] = (0..<VoiceRecorder.bars).map { 0.5 + 0.35 * sin(Float($0) * 1.3) * cos(Float($0) * 0.4) }
     static var moodStep: Int { show == "mood-words" ? 1 : show == "mood-causes" ? 2 : 0 }
     /// "welcome" to "welcome-4"
     static var welcomePage: Int { show.hasPrefix("welcome-") ? (Int(show.suffix(1)) ?? 1) - 1 : 0 }
@@ -191,6 +218,7 @@ enum Demo {
     static let picked: VerseRef? = nil
     static let openBook: Book? = nil
     static let showsSource = false
-    static let query = "", showsDay = false, moodStep = 0, welcomePage = 0
+    static let query = "", showsDay = false, onlyGratitude = false, moodStep = 0, welcomePage = 0
+    static let levels: [Float] = []
 }
 #endif
