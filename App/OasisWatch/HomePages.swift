@@ -18,6 +18,7 @@ struct HomePages: View {
             .tag(Page.day)
         }
         .tabViewStyle(.verticalPage)
+        .clock(isOnDark: page == .today && Theme(app.time).isMoon)
         .onChange(of: app.reminders.opened) { page = .today }
         .onAppear { if app.isDemo, WatchDemo.show == "day" { page = .day } }
     }
@@ -30,7 +31,7 @@ private struct TodayPage: View {
     var body: some View {
         let time = app.time, theme = Theme(time), pause = store.library.checkIn(time).onWatch, isDone = app.isDone(time)
         VStack(alignment: .leading, spacing: 4) {
-            Title(time.twoLines, size: 28).foregroundStyle(theme.isMoon ? Color.cream : .forest)
+            WatchTitle(time.twoLines, size: 28).foregroundStyle(theme.isMoon ? Color.cream : .forest)
             Text(isDone ? "Done for today" : Wording.minutes(pause.total))
                 .font(.plain(15)).foregroundStyle(theme.isMoon ? Color.onForest : .soft)
             Spacer(minLength: 0)
@@ -38,7 +39,7 @@ private struct TodayPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .watchMargins()
-        .background { WatchScene(time: time, visits: store.library.visits(to: time)) }
+        .background { WatchScene(time: time, visits: store.library.visits(to: time), showsWater: isDone) }
     }
 }
 
@@ -106,9 +107,21 @@ private struct DayPage: View {
                     .foregroundStyle(isDone ? Color.cream : .sageDeep)
                     .frame(width: 26, height: 26)
                     .background(isDone ? Color.sageDeep : .tint, in: .circle)
-                Text(title).font(.plain(16, .semibold)).foregroundStyle(Color.forest).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 4)
-                Text(detail).font(.plain(14)).foregroundStyle(Color.soft).lineLimit(1).fixedSize()
+                let name = Text(title).font(.plain(16, .semibold)).foregroundStyle(Color.forest).lineLimit(1)
+                let note = Text(detail).font(.plain(14)).foregroundStyle(Color.soft).lineLimit(1)
+                // On a small watch the time goes under the name.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        name
+                        Spacer(minLength: 0)
+                        note
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        name.minimumScaleFactor(0.8)
+                        if !detail.isEmpty { note }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 46)
