@@ -82,7 +82,7 @@ enum Demo {
                 title: walk.question, text: "The river path was empty and the light was low and gold. I said the verse out loud at the bridge, and laughed at myself.",
                 date: today, mood: Mood(2, words: [.grateful]), fact: walk)
         }
-        if show.hasPrefix("plan") || show == "source" || show == "bible-plan", let mark = Plan(book: "MRK") {
+        if show.hasPrefix("plan") || show == "source", let mark = Plan(book: "MRK") {
             var midday = library.checkIn(.midday)
             midday.change(.scripture, longer: true)
             midday.followsPlan = true
@@ -156,7 +156,7 @@ enum Demo {
         case "memorize": app.tab = .memorize
         case "bible": app.tab = .bible
         case "bible-long": app.open(VerseRef("ROM", 8, 28))
-        case "books": (app.tab, app.sheet) = (.bible, .books)
+        case "books", "plan-books": (app.tab, app.sheet) = (.bible, .books)
         case "search": (app.tab, app.sheet) = (.bible, .search)
         case "bookmarks": (app.tab, app.sheet) = (.bible, .bookmarks)
         case "verse": app.tab = .bible
@@ -185,7 +185,6 @@ enum Demo {
             while app.run?.advance() == true {}
             app.endRun(isDone: true)
         case "source": app.sheet = .edit(.midday)
-        case "bible-plan": app.tab = .bible
         case "chapters": (app.tab, app.sheet) = (.bible, .books)
         case "health": app.sheet = .health
         default: break

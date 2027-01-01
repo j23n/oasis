@@ -287,6 +287,34 @@ final class OasisUITests: XCTestCase {
         see("Next in Mark, whenever you like")
     }
 
+    func testStartsAPlanInTheListOfBooks() {
+        demo("books")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Start a reading plan'")).firstMatch.tap()
+        see("There are no dates")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark'")).firstMatch.tap()
+        see("Reading Mark")
+        let midday = app.switches.matching(NSPredicate(format: "label CONTAINS 'Midday Pause'")).firstMatch
+        XCTAssertTrue(midday.waitForExistence(timeout: 5))
+        XCTAssertEqual(midday.value as? String, "0", "No pause reads a plan before someone says so.")
+        midday.switches.firstMatch.tap()
+        tap("Close")
+        tap("Today")
+        see("Next in Mark, 1:1")
+        tap("Begin, 7 minutes")
+        tap("Next")
+        see("Next time, Mark 1:")
+    }
+
+    func testStartsAndStopsAPlanOnToday() {
+        demo("midday")
+        see("Verse for today")
+        tap("Reading plan")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Philippians'")).firstMatch.tap()
+        see("Reading Philippians")
+        tap("No plan for now")
+        see("Verse for today")
+    }
+
     func testGoesOnFromAnotherChapter() {
         demo("plan-page")
         see("Next, Mark 4:1–20")
@@ -295,7 +323,9 @@ final class OasisUITests: XCTestCase {
         tapOnTop("Read now, 3 minutes")
         see("Next time, Mark 9:")
         tap("Finish")
+        see("Next in Mark, 9:")
         tap("Bible")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Psalm 23'")).firstMatch.tap()
         see("Next in your plan, Mark 9:")
     }
 
@@ -426,8 +456,12 @@ final class OasisUITests: XCTestCase {
         "mood-words": ["Also saved to Apple Health.", "Choose as many as you like."],
         // Behind Done, so the audit sees the page's end. Scrolled up, 29271F on FFFFFF: 15.0, and 5D5745 on FFFFFF: 7.2
         "edit": ["Read to me", "A voice says each step"],
-        // Scrolled out at the top, so the audit sees the heading. In the list, 29271F on F6F1E8: 13.3
-        "books": ["1 Samuel", "2 Samuel", "1 Kings", "1 Chronicles"],
+        // Scrolled out at the top, so the audit sees what is above the list, or cut off at the bottom. In the list,
+        // 29271F on F5F1E7: 13.3 at its top, and on EFE8DA: 12.3 at its end. 2E3D2B on DEDFD1: 8.6 for New Testament
+        "books": ["New Testament", "Ruth", "1 Samuel", "2 Samuel", "1 Kings", "2 Kings", "1 Chronicles", "Lamentations"],
+        "plan-books": ["New Testament", "Ruth", "1 Samuel", "2 Samuel", "1 Kings", "2 Kings", "1 Chronicles", "Lamentations"],
+        // Cut off at the bottom. Scrolled up, 2E3D2B on FFFFFF: 11.6
+        "plan-page": ["The Demons and the Pigs"],
         // 5D5745 on F6F2E9: 6.4
         "chapters": ["150 psalms. You’re in Psalm 23."],
         // The card with the reading is behind the tab bar, as the verse is. Its words have at least 4.9 by their
@@ -469,7 +503,7 @@ final class OasisUITests: XCTestCase {
             "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "prayer-change", "prayer-thanks", "finished", "journal", "journal-day",
             "journal-thanks", "recorded", "entries", "entry-voice", "people", "person", "prayer-add",
             "mood", "mood-words", "bible", "verse", "bookmarks", "memorize", "settings", "health", "welcome",
-            "books", "chapters", "plan", "plan-read", "plan-page", "plan-choose", "plan-finished", "source",
+            "books", "chapters", "plan", "plan-read", "plan-page", "plan-choose", "plan-finished", "plan-books", "source",
         ]
         for screen in screens {
             demo(screen)
