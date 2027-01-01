@@ -3,21 +3,44 @@ import OasisCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// A sheet's title and the way to close it, with a way back above on a page that another one led to.
+struct SheetHeading: View {
+    let title: String
+    var backTitle = "Back"
+    var back: (() -> Void)?
+    let close: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let back {
+                Button(action: back) {
+                    Label(backTitle, systemImage: "chevron.left").font(.plain(15, .semibold)).foregroundStyle(Color.sageDeep)
+                        .frame(minWidth: Theme.touch, minHeight: Theme.touch, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(Pressed())
+            }
+            HStack(alignment: .top) {
+                Title(title, size: 32).foregroundStyle(Color.forest)
+                Spacer()
+                RoundButton(icon: "xmark", label: "Close", action: close)
+            }
+        }
+        .padding(.leading, 6)
+    }
+}
+
 /// The parts of a sheet that looks like the rest of the app: a title and a way to close it.
 struct SheetPage<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
+    var back: (() -> Void)?
     @ViewBuilder var content: Content
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top) {
-                    Title(title, size: 32).foregroundStyle(Color.forest)
-                    Spacer()
-                    RoundButton(icon: "xmark", label: "Close") { dismiss() }
-                }
-                .padding(.leading, 6)
+                SheetHeading(title: title, back: back) { dismiss() }
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -25,6 +25,7 @@ struct DoneView: View {
                     }
                     .padding(.horizontal, 6)
                     scene.frame(height: 300).clipShape(.rect(cornerRadius: Theme.corner))
+                    if finished.hasReadPlan { NextReadingRow(isLater: true) }
                     mood
                     if let offer { offerView(offer) }
                 }
@@ -69,23 +70,9 @@ struct DoneView: View {
     }
 
     private var mood: some View {
-        Button { app.sheet = .mood(.pause) } label: {
-            HStack(spacing: 14) {
-                Tile(icon: "face.smiling", color: .goldText, side: 44)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(finished.mood?.title ?? "How are you now?").font(.plain(17, .semibold)).foregroundStyle(Color.forest)
-                    Text(finished.mood == nil ? "Only if you like" : "Tap to change").font(.plain(14)).foregroundStyle(Color.soft)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.soft)
-            }
-            .padding(14)
-            .contentShape(.rect)
-            .card()
-        }
-        .buttonStyle(Pressed())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        CardRow(
+            icon: "face.smiling", title: finished.mood?.title ?? "How are you now?",
+            text: finished.mood == nil ? "Only if you like" : "Tap to change") { app.sheet = .mood(.pause) }
     }
 
     private func offerView(_ offer: AppModel.Offer) -> some View {

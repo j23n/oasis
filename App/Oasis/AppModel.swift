@@ -21,7 +21,7 @@ final class AppModel {
     }
 
     enum Sheet: Identifiable {
-        case edit(TimeOfDay), entry(OasisCore.Entry), mood(MoodFor), settings, health, books, search, bookmarks
+        case edit(TimeOfDay), entry(OasisCore.Entry), mood(MoodFor), settings, health, books, search, bookmarks, plan, choosePlan
 
         var id: String {
             switch self {
@@ -33,6 +33,8 @@ final class AppModel {
             case .books: "books"
             case .search: "search"
             case .bookmarks: "bookmarks"
+            case .plan: "plan"
+            case .choosePlan: "choosePlan"
             }
         }
     }
@@ -47,6 +49,8 @@ final class AppModel {
         /// The entry that keeps the mood.
         var entry: UUID?
         var mood: Mood?
+        /// Scripture read the plan, so its next reading shows.
+        var hasReadPlan = false
     }
 
     var tab = Tab.today
@@ -118,18 +122,24 @@ final class AppModel {
 
     func begin(_ time: TimeOfDay) {
         let checkIn = store.library.checkIn(time)
-        start(Session(checkIn: checkIn, now: store.now), speaks: checkIn.speaks, look: time)
+        start(Session(checkIn: checkIn, now: store.now), speaks: checkIn.speaks, look: time, readsPlan: store.library.readsPlan(time))
     }
 
     func practice(_ practice: Practice, verse: VerseRef? = nil) {
         start(Session(practice: practice, now: store.now), speaks: practice == .guided, look: time, verse: verse)
     }
 
-    private func start(_ session: Session, speaks: Bool, look: TimeOfDay, verse: VerseRef? = nil) {
+    /// Reads on in the plan, outside of a pause.
+    func readPlan() {
+        let minutes = store.library.planMinutes(for: time)
+        start(Session(practice: .scripture, minutes: minutes, now: store.now), speaks: false, look: time, readsPlan: true)
+    }
+
+    private func start(_ session: Session, speaks: Bool, look: TimeOfDay, verse: VerseRef? = nil, readsPlan: Bool = false) {
         finished = nil
         sheet = nil
         let model = RunModel(
-            session: session, speaks: speaks, look: look, learning: verse,
+            session: session, speaks: speaks, look: look, learning: verse, readsPlan: readsPlan,
             store: store, sound: sound, reminders: reminders, settings: settings)
         run = model
         model.begin()
@@ -146,9 +156,11 @@ final class AppModel {
             // A mood from the journal page shows here too, so that nobody replaces it without seeing it.
             let entry = store.library.entries.first { $0.id == finished?.entry }
             let minutes = DayFact.minutes(of: lastQuiet.map { [$0] } ?? [])
-            finished = Finished(time: time, minutes: minutes, entry: entry?.id, mood: entry?.mood)
+            finished = Finished(time: time, minutes: minutes, entry: entry?.id, mood: entry?.mood, hasReadPlan: run.plan != nil)
         }
         self.run = nil
+        // After a pause, its last screen leads there.
+        if isDone, finished == nil, run.plan != nil, store.library.hasFinishedPlan { sheet = .plan }
         saveQuiet()
     }
 

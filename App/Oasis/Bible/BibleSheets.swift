@@ -1,56 +1,149 @@
 import OasisCore
 import SwiftUI
 
-/// All books. A tap opens a book's chapters.
+/// The books, open at the one that is being read. A tap opens a book's chapters.
 struct BookPicker: View {
-    @Environment(AppModel.self) private var app
-    @Environment(OasisStore.self) private var store
-    @State private var open: String?
+    private enum Testament: String, CaseIterable, Identifiable {
+        case old = "Old Testament", new = "New Testament"
+        var id: Self { self }
+
+        init(_ book: Book) { self = Bible.books.dropFirst(Bible.firstOfNewTestament).contains(book) ? .new : .old }
+    }
+
+    @Environment(\.dismiss) private var dismiss
+    let books: [Book]
+    let place: VerseRef
+    /// Goes back to the page before, instead of closing the sheet.
+    let back: (() -> Void)?
+    let choose: (VerseRef) -> Void
+    @State private var testament: Testament
+    @State private var open = Demo.openBook
+
+    init(books: [Book] = Bible.books, place: VerseRef, back: (() -> Void)? = nil, choose: @escaping (VerseRef) -> Void) {
+        self.books = books
+        self.place = place
+        self.back = back
+        self.choose = choose
+        _testament = State(initialValue: Bible.book(place.book).map(Testament.init) ?? .old)
+    }
 
     var body: some View {
-        SheetPage(title: "Books") {
-            let split = Bible.firstOfNewTestament
-            section("Old Testament", Array(Bible.books.prefix(split)))
-            section("New Testament", Array(Bible.books.dropFirst(split)))
+        Group {
+            if let open { chapters(of: open) } else { list }
         }
+        .animation(.easeInOut(duration: 0.2), value: open)
     }
 
-    private func section(_ title: String, _ books: [Book]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SmallHeading(title).padding(.bottom, 8)
-            Rule()
-            ForEach(books) { book in
-                Button {
-                    if book.chapters == 1 { return app.open(VerseRef(book.id, 1, 1)) }
-                    withAnimation(.easeInOut(duration: 0.2)) { open = open == book.id ? nil : book.id }
-                } label: {
-                    Text(book.name)
-                        .font(.display(24))
-                        .underline(book.id == store.library.place.book)
-                        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(Pressed())
-                .accessibilityAddTraits(book.id == store.library.place.book ? .isSelected : [])
-                if open == book.id { chapters(of: book) }
-                Rule()
+    // MARK: The books
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SheetHeading(title: "Books", back: back) { dismiss() }
+            if Set(books.map { Testament($0) }).count > 1 {
+                Segments(label: "Part of the Bible", values: Testament.allCases, title: \.rawValue, choice: $testament)
             }
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(spacing: 0) { ForEach(books.filter { Testament($0) == testament }, content: row) }
+                        .padding(.bottom, 40)
+                }
+                .onAppear { scroll.scrollTo(place.book, anchor: .center) }
+            }
+            .id(testament)
         }
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 24)
     }
+
+    private func row(_ book: Book) -> some View {
+        let isHere = book.id == place.book
+        return Button {
+            if book.chapters == 1 { choose(VerseRef(book.id, 1, 1)) } else { open = book }
+        } label: {
+            HStack(spacing: 10) {
+                Text(book.name).font(.display(24))
+                Spacer(minLength: 8)
+                if isHere { Text("You’re in \(place.chapter)").font(.plain(14, .semibold)).foregroundStyle(Color.sageDeep) }
+                if book.chapters > 1 {
+                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.soft)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .background { if isHere { RoundedRectangle(cornerRadius: 16).fill(Color.tint) } }
+            .overlay(alignment: .bottom) { if !isHere { Rule() } }
+            .contentShape(.rect)
+        }
+        .buttonStyle(Pressed())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isHere ? [.isButton, .isSelected] : .isButton)
+        .id(book.id)
+    }
+
+    // MARK: The chapters
 
     private func chapters(of book: Book) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 4)], alignment: .leading, spacing: 4) {
-            ForEach(1...book.chapters, id: \.self) { number in
-                Button { app.open(VerseRef(book.id, number, 1)) } label: {
-                    Text("\(number)").font(.plain(17)).monospacedDigit()
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .contentShape(.rect)
+        let here = book.id == place.book ? place.chapter : nil
+        let count = "\(book.chapters) \(book.id == "PSA" ? "psalms" : "chapters")."
+        return VStack(alignment: .leading, spacing: 14) {
+            SheetHeading(title: book.name, backTitle: "Books", back: { open = nil }) { dismiss() }
+            Text(count + (here.map { " You’re in \(book.chapterName) \($0)." } ?? ""))
+                .font(.plain(16)).foregroundStyle(Color.soft).padding(.horizontal, 6)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    ChapterGrid(chapters: Array(1...book.chapters), name: book.chapterName) { $0 == here ? .filled : .plain } choose: {
+                        choose(VerseRef(book.id, $0, 1))
+                    }
+                    .padding(.bottom, 40)
                 }
-                .buttonStyle(Pressed())
-                .accessibilityLabel("\(book.chapterName) \(number)")
+                .onAppear { if let here { scroll.scrollTo(ChapterGrid.id(here), anchor: .center) } }
             }
         }
-        .padding(.bottom, 10)
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 24)
+    }
+}
+
+/// The chapters of a book, to tap.
+struct ChapterGrid: View {
+    enum Look { case plain, tinted, outlined, filled }
+
+    let chapters: [Int]
+    let name: String
+    let look: (Int) -> Look
+    let choose: (Int) -> Void
+
+    /// What a scroll view finds a chapter by.
+    static func id(_ chapter: Int) -> String { "chapter.\(chapter)" }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(Array(stride(from: 0, to: chapters.count, by: 6)), id: \.self) { start in
+                HStack(spacing: 8) {
+                    ForEach(start..<start + 6, id: \.self) { index in
+                        if index < chapters.count { button(chapters[index]) } else { Color.clear.frame(height: 1).frame(maxWidth: .infinity) }
+                    }
+                }
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func button(_ number: Int) -> some View {
+        let look = look(number)
+        return Button { choose(number) } label: {
+            Text("\(number)").font(.plain(17, look == .plain ? .regular : .semibold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(look == .filled ? Color.white : .forest)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(look == .filled ? Color.sageDeep : look == .tinted ? .tint : .white, in: .rect(cornerRadius: 14))
+                .overlay { if look == .outlined { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.sageDeep, lineWidth: 2) } }
+                .contentShape(.rect)
+        }
+        .buttonStyle(Pressed())
+        .accessibilityLabel("\(name) \(number)")
+        .accessibilityAddTraits(look == .filled || look == .outlined ? .isSelected : [])
+        .id(Self.id(number))
     }
 }
 

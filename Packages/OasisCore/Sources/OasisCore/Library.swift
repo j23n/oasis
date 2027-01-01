@@ -132,6 +132,10 @@ public struct Library: Codable, Equatable, Sendable {
     public var bibleTextSize = 0
     public var ambience = Ambience.stream
     public var prompt = 0
+    /// The plan that is being read.
+    public private(set) var plan: Plan?
+    /// The place in each plan that was begun, by the plan's `id`.
+    public private(set) var planPlaces: [String: PlanPlace] = [:]
 
     public init() { checkIns = TimeOfDay.allCases.map(CheckIn.starting) }
 
@@ -269,10 +273,70 @@ public struct Library: Codable, Equatable, Sendable {
         learning.filter { $0.due <= day }.min { ($0.due, $0.ref) < ($1.due, $1.ref) }?.ref
     }
 
+    // MARK: The reading plan
+
+    /// Starts a plan, or goes on with it. A finished one starts again.
+    public mutating func choose(_ plan: Plan) {
+        self.plan = plan
+        if planPlaces[plan.id]?.isFinished != false { planPlaces[plan.id] = PlanPlace(next: plan.start) }
+    }
+
+    /// Scripture goes back to a verse for the day. The place is kept.
+    public mutating func stopPlan() {
+        plan = nil
+        for index in checkIns.indices { checkIns[index].followsPlan = false }
+    }
+
+    /// Goes on from another place in the plan.
+    public mutating func goOn(from verse: VerseRef) {
+        guard let plan, plan.index(of: verse) != nil else { return }
+        planPlaces[plan.id] = PlanPlace(next: verse)
+    }
+
+    /// Moves the place on, after a reading from the plan.
+    public mutating func read(_ passage: Passage, on day: Day) {
+        guard let plan else { return }
+        planPlaces[plan.id] = PlanPlace(next: plan.place(after: passage), last: passage, day: day)
+    }
+
+    /// Where the plan goes on. Nothing without a plan, or when it is finished.
+    public var planNext: VerseRef? { plan.flatMap { planPlaces[$0.id]?.next } }
+    public var hasFinishedPlan: Bool { plan != nil && planNext == nil }
+
+    /// If a pause reads from the plan now.
+    public func readsPlan(_ time: TimeOfDay) -> Bool {
+        let checkIn = checkIn(time)
+        return planNext != nil && checkIn.followsPlan && checkIn.steps.contains(.scripture)
+    }
+
+    /// How long a reading is: as long as Scripture in this pause, or in the first one that reads the plan.
+    public func planMinutes(for time: TimeOfDay? = nil) -> Int {
+        let following = plan == nil ? [] : ordered.filter { $0.followsPlan && $0.steps.contains(.scripture) }
+        let checkIn = following.first { $0.time == time } ?? following.first
+        return checkIn?.length(of: .scripture) ?? Practice.scripture.defaultMinutes
+    }
+
+    /// The next readings of the plan.
+    public func planReadings(_ count: Int, minutes: Int) -> [PlanReading] {
+        guard let plan, let planNext else { return [] }
+        return plan.readings(from: planNext, count: count, minutes: minutes)
+    }
+
+    /// What was read last, when that was more than a few days ago.
+    public func planReadingToRecall(on day: Day, in calendar: Calendar) -> PlanReading? {
+        guard let place = plan.flatMap({ planPlaces[$0.id] }), let last = place.last, let read = place.day,
+              day.number(in: calendar) - read.number(in: calendar) > 4,
+              let chapter = Bible.chapter(last.first.book, last.first.chapter) else { return nil }
+        let end = last.first.verse + last.count - 1
+        let sections = chapter.readings(in: last.first.book, from: last.first.verse, minutes: 0)
+            .filter { $0.passage.first.verse <= end }
+        return sections.isEmpty ? nil : PlanReading(passage: last, blocks: sections.flatMap(\.blocks))
+    }
+
     // MARK: Storage
 
     private enum CodingKeys: String, CodingKey {
-        case version, name, checkIns, visits, entries, draft, prayers, bookmarks = "highlights", saved, learning, place, bibleTextSize, ambience, prompt
+        case version, name, checkIns, visits, entries, draft, prayers, bookmarks = "highlights", saved, learning, place, bibleTextSize, ambience, prompt, plan, planPlaces
     }
 
     public struct TooNew: Error, Equatable { public let version: Int }
@@ -300,6 +364,12 @@ public struct Library: Codable, Equatable, Sendable {
         bibleTextSize = try values.decodeIfPresent(Int.self, forKey: .bibleTextSize) ?? 0
         ambience = try values.decodeIfPresent(String.self, forKey: .ambience).flatMap(Ambience.init) ?? .stream
         prompt = try values.decodeIfPresent(Int.self, forKey: .prompt) ?? 0
+        planPlaces = try values.decodeIfPresent([String: PlanPlace].self, forKey: .planPlaces) ?? [:]
+        // A plan that a newer version of the app added is left out, not an error.
+        if let id = try values.decodeIfPresent(String.self, forKey: .plan), let plan = Plan(id: id) {
+            self.plan = plan
+            if planPlaces[id] == nil { planPlaces[id] = PlanPlace(next: plan.start) }
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -318,6 +388,8 @@ public struct Library: Codable, Equatable, Sendable {
         try values.encode(bibleTextSize, forKey: .bibleTextSize)
         try values.encode(ambience, forKey: .ambience)
         try values.encode(prompt, forKey: .prompt)
+        try values.encodeIfPresent(plan?.id, forKey: .plan)
+        if !planPlaces.isEmpty { try values.encode(planPlaces, forKey: .planPlaces) }
     }
 
     public static func decode(_ data: Data) throws -> Library {
