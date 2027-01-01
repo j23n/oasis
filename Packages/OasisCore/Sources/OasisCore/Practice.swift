@@ -52,14 +52,11 @@ public enum TimeOfDay: String, Codable, CodingKeyRepresentable, CaseIterable, Se
     public var title: String {
         switch self {
         case .morning: "First Light"
-        case .midday: "Midday Pause"
+        case .midday: "Pause"
         case .evening: "Examen"
         case .night: "Entrust"
         }
     }
-
-    /// For narrow places.
-    public var shortTitle: String { self == .midday ? "Midday" : title }
 
     public var tree: Tree {
         switch self {

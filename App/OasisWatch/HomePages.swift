@@ -103,7 +103,7 @@ private struct DayPage: View {
                 card(store.library.ordered) { checkIn in
                     let isDone = app.isDone(checkIn.time)
                     row(
-                        isDone ? "checkmark" : checkIn.time.icon, checkIn.time.shortTitle,
+                        isDone ? "checkmark" : checkIn.time.icon, checkIn.time.title,
                         isDone ? "" : store.label(minute: checkIn.minute), isDone: isDone
                     ) { choose(checkIn.time) }
                     .accessibilityValue(isDone ? "Done" : store.label(minute: checkIn.minute))

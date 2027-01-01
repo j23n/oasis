@@ -108,12 +108,12 @@ final class OasisUITests: XCTestCase {
         func tab(_ name: String) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ", ")).firstMatch
         }
-        XCTAssertTrue(tab("Midday Pause").waitForExistence(timeout: 5))
-        XCTAssertTrue(tab("Midday Pause").isSelected)
+        XCTAssertTrue(tab("Pause").waitForExistence(timeout: 5))
+        XCTAssertTrue(tab("Pause").isSelected)
         tab("First Light").tap()
         see("Again, ")
         XCTAssertTrue(tab("First Light").isSelected)
-        XCTAssertFalse(tab("Midday Pause").isSelected)
+        XCTAssertFalse(tab("Pause").isSelected)
         XCTAssertEqual(tab("First Light").value as? String, "Done today")
         tab("Entrust").tap()
         tap("Begin, 5 minutes")
@@ -312,7 +312,7 @@ final class OasisUITests: XCTestCase {
         see("There are no dates")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark'")).firstMatch.tap()
         see("Reading Mark")
-        let midday = app.switches.matching(NSPredicate(format: "label CONTAINS 'Midday Pause'")).firstMatch
+        let midday = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Pause'")).firstMatch
         XCTAssertTrue(midday.waitForExistence(timeout: 5))
         XCTAssertEqual(midday.value as? String, "0", "No pause reads a plan before someone says so.")
         midday.switches.firstMatch.tap()
@@ -437,17 +437,14 @@ final class OasisUITests: XCTestCase {
     /// Contrast findings that are wrong, by screen and label. Each was measured in the pixels of the
     /// audit's own picture of the element: text on background, and their ratio. At least 4.5 is needed.
     private static let goodContrast: [String: Set<String>] = [
-        // The card with the verse is behind the tab bar, so the audit sees the bar. By its colors in the code
-        // the card has at least 4.9.
+        // The card with the verse ends behind the tab bar, so the audit sees the bar. Scrolled up, F8F4EC on 4D6046,
+        // the lightest part of the card: 6.2, and D5DDCC on 3A4B36: 6.7
         "midday": [
-            "Verse for today",
             "I have told you these things so that in Me you may have peace. In the world you will have tribulation. But take courage; I have overcome the world!",
+            "John 16:33",
         ],
-        "night": [
-            "Verse for today",
-            "Who will bring any charge against God’s elect? It is God who justifies.",
-            "Romans 8:33",
-        ],
+        // Under Any time, behind the tab bar. Scrolled up, 41625F on FFFFFF: 6.7, and 75561F on FFFFFF: 6.8
+        "night": ["Breathwork", "Scripture"],
         // 29271F on F6F2E9: 13.4. iOS puts a narrow space before PM.
         "finished": ["Next is Examen, at 6:00\u{202F}PM. If you miss it, nothing wilts."],
         // 2E3D2B on FFFFFF: 11.5
@@ -483,11 +480,11 @@ final class OasisUITests: XCTestCase {
         "plan-page": ["The Demons and the Pigs"],
         // 5D5745 on F6F2E9: 6.4
         "chapters": ["150 psalms. You’re in Psalm 23."],
-        // The white card with the verse is behind the tab bar. Scrolled up, 5D5745 on FFFFFF: 7.2, and
-        // 2E3D2B on FFFFFF: 11.6
+        // The white card with the verse ends behind the tab bar. Scrolled up, 2E3D2B on FFFFFF: 11.6, and
+        // 5D5745 on FFFFFF: 7.2
         "plan": [
-            "Verse for today",
             "I have told you these things so that in Me you may have peace. In the world you will have tribulation. But take courage; I have overcome the world!",
+            "John 16:33",
         ],
         // 29271F on F6F2E9: 13.4
         "plan-choose": ["There are no dates, so you can’t fall behind. Your place is kept if you switch."],
