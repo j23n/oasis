@@ -114,7 +114,7 @@ struct MemorizeView: View {
     }
 
     private var empty: some View {
-        let verse = Content.reading(for: app.time, on: store.today, in: store.calendar).passage.first
+        let verse = Content.reading(for: app.time, on: store.today, in: store.calendar).first
         return VStack(alignment: .leading, spacing: 16) {
             Text(Bible.name(verse)).font(.plain(15, .semibold)).foregroundStyle(Color.goldText)
             Text(Bible.text(Passage(verse)) ?? "").font(.display(26)).lineSpacing(5)
