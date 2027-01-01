@@ -14,7 +14,7 @@ TEST_APP_PLATFORMS := ios
 
 include .apple-ci/apple.mk
 
-.PHONY: help bootstrap test ci-linux ci-macos screenshots clean
+.PHONY: help bootstrap test ci-linux ci-macos screenshots watch-screenshots clean
 
 help:
 	@echo "make bootstrap   what a Mac needs, and the Xcode project"
@@ -22,6 +22,7 @@ help:
 	@echo "make build       the app, unsigned"
 	@echo "make test-app    taps through the app in the simulator"
 	@echo "make screenshots a picture of every screen, with made-up data"
+	@echo "make watch-screenshots   the same for the watch"
 	@echo "make ci-linux | ci-macos   what CI runs, by hand only"
 
 bootstrap: tools project
@@ -35,6 +36,9 @@ ci-macos: test build test-app
 # Into screenshots/. SCREENS="midday bible" takes only these.
 screenshots:
 	Scripts/screenshots.sh screenshots $(SCREENS)
+
+watch-screenshots:
+	Scripts/watch-screenshots.sh screenshots/watch $(SCREENS)
 
 clean:
 	rm -rf $(XCODEPROJ) .build screenshots

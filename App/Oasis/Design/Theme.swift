@@ -81,6 +81,12 @@ nonisolated extension Color {
     static let onForest = Color(0xD5DDCC)
 }
 
+/// The sun and the sky of a mood, from very unpleasant to very pleasant.
+nonisolated enum MoodColor {
+    static let suns = ([0x7C7F9A, 0x8C93A8, 0x9FAFAE, 0xB4C29E, 0xDFCB87, 0xEFC45F, 0xF0B254] as [UInt32]).map { Color($0) }
+    static let skies = ([0xE4E5EA, 0xE8EAEB, 0xEDF0E9, 0xF3F3E6, 0xFAF3DE, 0xFCF1D3, 0xFDEBC8] as [UInt32]).map { Color($0) }
+}
+
 extension BookmarkColor {
     var color: Color {
         switch self {

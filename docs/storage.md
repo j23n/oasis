@@ -26,4 +26,10 @@ Verses are written as book, chapter and verse, with the book codes of USFM.
 
 A file that can't be read is never written over. The app says so and offers to keep it, as `library-damaged-<time>.json`, and to start with a new one.
 
+## The watch
+
+The watch has a `library.json` of its own, in a folder that its watch-face widget can read as well. It holds the pauses and the finished days, which come from the iPhone, and nothing that was said or chosen in the journal.
+
+What was finished on the watch waits in its folder `For the iPhone`, as one small file for each and its sound beside it, until the iPhone confirms that it has it. On the iPhone it goes through the folder `From the watch`, because it can arrive while the iPhone is locked and `library.json` can't be read. Files there can be written at any time, and be read only while the iPhone is unlocked.
+
 What Apple Health may give and get, which offers were made and if breaths vibrate is in UserDefaults, because it belongs to this iPhone.

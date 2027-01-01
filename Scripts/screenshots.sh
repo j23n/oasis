@@ -20,7 +20,7 @@ make project
 # Signed for this Mac only: without a signature the simulator has no entitlements.
 xcodebuild build -quiet -project Oasis.xcodeproj -scheme Oasis -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/Screenshots ONLY_ACTIVE_ARCH=YES \
-  ARCHS="$(uname -m)" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PRODUCT_BUNDLE_IDENTIFIER=$id
+  ARCHS="$(uname -m)" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= OASIS_BUNDLE_ID=$id
 app=.build/Screenshots/Build/Products/Debug-iphonesimulator/Oasis.app
 
 phone=$(xcrun simctl create "Oasis screenshots" "$device")

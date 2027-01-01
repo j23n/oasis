@@ -1,0 +1,69 @@
+import Foundation
+import OasisCore
+
+/// Made-up data for `-demo YES`, and `-show <screen>` for the pictures. Nothing of it is saved.
+enum WatchDemo {
+    static var show: String { UserDefaults.standard.string(forKey: "show") ?? "" }
+
+    #if DEBUG
+    static func start() -> WatchModel? {
+        guard UserDefaults.standard.bool(forKey: "demo") else { return nil }
+        let show = show
+        let hour = switch show {
+        case "morning", "first-day", "prayer": 7
+        case "evening", "journal": 18
+        case "night", "guided": 21
+        case "after-midnight", "finished-night": 0
+        default: 12
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let day = calendar.date(from: DateComponents(year: 2026, month: 5, day: 14, hour: hour, minute: 40)) ?? .now
+        let launched = Date.now
+        let clock = { day.addingTimeInterval(Date.now.timeIntervalSince(launched)) }
+        var library = Library()
+        if show != "first-day" {
+            let today = library.day(at: day, in: calendar)
+            for (time, count) in [(TimeOfDay.morning, 34), (.midday, 41), (.evening, 22), (.night, 48)] {
+                for back in 1...count { library.finish(time, on: today.adding(-back, in: calendar)) }
+            }
+            if hour != 7 { library.finish(.morning, on: today) }
+            if show == "done" { library.finish(.midday, on: today) }
+        }
+        let store = OasisStore(library: library, calendar: calendar, clock: clock)
+        let settings = UserDefaults(suiteName: "demo") ?? .standard
+        settings.removePersistentDomain(forName: "demo")
+        let phone = PhoneLink(store: store, settings: settings, folder: nil)
+        if show == "day" {
+            phone.handOver(entry: Entry(title: "", text: "", date: day, recording: Recording(file: "demo.m4a", seconds: 20)))
+        }
+        if show != "offer" { settings.set(true, forKey: "offered.reminders") }
+        let app = WatchModel(
+            store: store, phone: phone, reminders: Reminders(isDemo: true), health: WatchHealth(isDemo: true), settings: settings,
+            isDemo: true)
+        open(show, in: app)
+        return app
+    }
+
+    private static func open(_ show: String, in app: WatchModel) {
+        switch show {
+        case "breathe": app.begin(.midday)
+        case "silence": app.practice(.silence)
+        case "silence-on":
+            app.practice(.silence)
+            app.run?.toggleClock()
+        case "guided":
+            app.practice(.guided)
+            app.run?.toggleClock()
+        case "gratitude": app.practice(.gratitude)
+        case "journal", "journal-on": app.practice(.journaling)
+        case "prayer": app.practice(.prayer)
+        case "finished", "mood", "offer", "finished-night":
+            app.begin(show == "finished-night" ? .night : .midday)
+            app.endRun(isDone: true)
+        default: break
+        }
+        if show == "journal-on", let run = app.run { Task { await run.recorder.start() } }
+    }
+    #endif
+}

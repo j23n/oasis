@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
     @Environment(Reminders.self) private var reminders
+    @Environment(HealthLog.self) private var health
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -41,6 +42,7 @@ struct RootView: View {
             }
         }
         .onChange(of: store.library.checkIns) { _, checkIns in reminders.update(for: checkIns) }
+        .onChange(of: health.saving) { app.watch?.send() }
         .onChange(of: reminders.opened) { _, time in
             guard let time else { return }
             app.open(reminder: time)

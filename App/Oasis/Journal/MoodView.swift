@@ -82,16 +82,13 @@ struct MoodView: View {
 
     // MARK: The first question
 
-    private static let suns: [UInt32] = [0x7C7F9A, 0x8C93A8, 0x9FAFAE, 0xB4C29E, 0xDFCB87, 0xEFC45F, 0xF0B254]
-    private static let skies: [UInt32] = [0xE4E5EA, 0xE8EAEB, 0xEDF0E9, 0xF3F3E6, 0xFAF3DE, 0xFCF1D3, 0xFDEBC8]
-
     private var sky: some View {
         let index = level + 3, radius = 44 + CGFloat(index) * 3
         return ZStack(alignment: .bottom) {
-            Color(Self.skies[index])
+            MoodColor.skies[index]
             ZStack {
-                Circle().fill(Color(Self.suns[index]).opacity(0.3)).frame(width: radius * 3, height: radius * 3)
-                Circle().fill(Color(Self.suns[index])).frame(width: radius * 2, height: radius * 2)
+                Circle().fill(MoodColor.suns[index].opacity(0.3)).frame(width: radius * 3, height: radius * 3)
+                Circle().fill(MoodColor.suns[index]).frame(width: radius * 2, height: radius * 2)
             }
             .offset(y: radius * 1.5 - 60 - 36 - CGFloat(level) * 17)
             Color(0x8FB6B2).frame(height: 60)

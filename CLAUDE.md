@@ -3,12 +3,12 @@
 
 # Oasis
 
-A calm check-in app for iPhone, with a Christian twist. The README says what it does.
+A calm check-in app for iPhone and Apple Watch, with a Christian twist. The README says what it does.
 
 ## What differs from the shared rules
 
 - **No CI on GitHub.** Build, test and take pictures on the owner's Mac with the `make` commands below. In a session without a Mac, say what wasn't built.
-- iPhone only, upright only, and always light. A dark look for the night isn't designed yet.
+- iPhone and its watch only, upright only, and always light. A dark look for the night isn't designed yet.
 
 ## Where things go
 
@@ -19,6 +19,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 | `App/Oasis/Services` | The store, reminders, Apple Health, sound and voice, and the Bible away from the main actor |
 | `App/Oasis/Run` | A pause while it runs: `RunModel` keeps the time, `Steps` has a screen for each practice |
 | `App/Oasis/Screens`, `Bible`, `Journal` | The other screens |
+| `App/OasisWatch`, `App/OasisWatchWidgets` | The watch app and its watch-face widget. They share files of `Design` and `Services`, which `project.yml` names |
 | `Tools` | Scripts that made the Bible text, the fonts, the sounds and the icon |
 
 ## Rules
@@ -28,6 +29,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 - A timer never advances to another practice by itself. The current step waits for Next. A final practice can still finish on its own, and nobody is cut off while reading or typing.
 - A step vibrates at its start and end, always. Only the breaths have a switch.
 - The words of the Bible always come from the Bible text, never from `Content.swift`. Lines that a guide speaks may quote it.
+- On the watch a pause leaves out Scripture and learning by heart (`CheckIn.onWatch`), and the journal is only spoken. The iPhone owns everything: it sends a `WatchSnapshot`, and the watch sends a `Handover` for each thing that was finished and keeps it until the iPhone confirms it. A handover can come twice, late or while the iPhone is locked.
 - A reminder is only a nudge to begin. It never lists the steps or the minutes.
 - The app asks for notifications and for saving to Apple Health only after a finished pause or in the settings, once. It asks to read the day only in the journal.
 - Apple Health gets one entry for a whole session, as long as the time that was really spent (`QuietTime`), and moods that someone chose. What is read there is shown in the journal and not kept, except for the one fact that someone adds to an entry. It never goes into a log.
@@ -44,4 +46,5 @@ make test-app                          # taps through the app in the simulator
 make screenshots                       # every screen, with made-up data. Look at them after changing a view
 make screenshots SCREENS="night bible" # only these
 TEXT_SIZE=accessibility-large make screenshots
+make watch-screenshots                 # the same for the watch. SCREENS works here too
 ```
