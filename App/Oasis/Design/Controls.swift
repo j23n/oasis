@@ -31,11 +31,13 @@ struct LinkButton: View {
     var color = Color.sageDeep
     let action: () -> Void
 
+    @Environment(\.isEnabled) private var isEnabled
+
     var body: some View {
         Button(action: action) {
             Text(title)
                 .font(.plain(15, .semibold))
-                .foregroundStyle(color)
+                .foregroundStyle(isEnabled ? color : .soft.opacity(0.6))
                 .frame(minWidth: Theme.touch, minHeight: Theme.touch)
                 .contentShape(.rect)
         }

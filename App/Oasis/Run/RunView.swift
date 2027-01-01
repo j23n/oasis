@@ -82,6 +82,7 @@ struct RunView: View {
                     model.keepWords()
                     model.store.saveNow()
                 })
+                .padding(.top, 12)
         case .prayer: PrayerStep(name: $model.person, isWriting: $isWriting, prayers: model.store.library.prayers)
         case .learn: LearnStep(words: $model.words, verse: model.learning)
         case .guided: GuidedStep(model: model)

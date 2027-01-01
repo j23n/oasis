@@ -65,6 +65,7 @@ final class OasisUITests: XCTestCase {
         see("Breathe in")
         let ended = NSPredicate(format: "label == 'Tap Next when you are ready. Silence follows.'")
         XCTAssertTrue(app.descendants(matching: .any).matching(ended).firstMatch.waitForExistence(timeout: 75))
+        see("Rest a moment")
         see("Step 1 of 2, Breathwork")
         tap("Next")
         see("Step 2 of 2, Silence")

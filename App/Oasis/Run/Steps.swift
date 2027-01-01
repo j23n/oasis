@@ -60,20 +60,23 @@ struct BreatheStep: View {
     let model: RunModel
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion || !model.isRunning)) { _ in
-            let breath = Breath(at: model.session.clock.elapsed(at: model.isRunning ? model.store.now : model.now))
+        TimelineView(.animation(paused: reduceMotion || !model.isRunning || model.isOver)) { _ in
+            // The sun comes to rest with the last breath.
+            let clock = model.session.clock
+            let breath = Breath(at: min(clock.length, clock.elapsed(at: model.isRunning ? model.store.now : model.now)))
             CalmStep(model: model, sun: reduceMotion ? 80 : -14 + 146 * breath.fullness) {
                 Title(title(breath), size: reduceMotion ? 38 : 48)
                 Explanation(hint)
             }
             .onChange(of: breath.isIn) { _, isIn in
                 // After the end, a breath would hide that the time is over.
-                if model.breathsVibrate, model.isRunning, !model.session.clock.isOver(at: model.store.now) { Haptics.breath(isIn: isIn) }
+                if model.breathsVibrate, model.isRunning, !clock.isOver(at: model.store.now) { Haptics.breath(isIn: isIn) }
             }
         }
     }
 
     private func title(_ breath: Breath) -> String {
+        if model.isOver { return "Rest a moment" }
         if !model.isRunning { return "Paused" }
         return reduceMotion ? "In for four, out for six" : breath.isIn ? "Breathe in" : "Breathe out"
     }
