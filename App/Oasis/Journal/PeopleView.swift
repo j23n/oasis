@@ -364,6 +364,8 @@ struct WordsField: View {
         TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(Color(0x6B6552)), axis: .vertical)
             .font(.plain(17))
             .lineLimit(1...5)
+            // With a prompt, the title isn't read aloud.
+            .accessibilityLabel(label)
             .submitLabel(.done)
             .padding(.horizontal, 16)
             .padding(.vertical, 13)
