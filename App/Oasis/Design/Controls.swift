@@ -26,6 +26,33 @@ struct MainButton: View {
     }
 }
 
+/// The other choice next to the filled button, or the only one on a page that can wait.
+struct SoftButton: View {
+    let title: String
+    var isCalm = false
+    let action: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.plain(16, .semibold))
+                .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(isCalm ? Color.cream : .forest)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                // Darker than the green behind it, which is too light at the bottom of the screen for glass.
+                .background(isCalm ? Color.forest.opacity(0.35) : .tint, in: Capsule(style: .circular))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(Pressed())
+    }
+}
+
 /// Words that do something.
 struct LinkButton: View {
     let title: String

@@ -18,7 +18,7 @@ struct WatchRunView: View {
                 if !Task.isCancelled { done(true) }
             }
             .onChange(of: phase) { _, phase in if phase == .active { run.enterForeground() } }
-            .clock(isOnDark: run.step.isCalm)
+            .clock(isOnDark: run.isCalm)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Leave this pause", systemImage: "xmark") { done(false) }
@@ -32,7 +32,7 @@ struct WatchRunView: View {
         case .silence, .guided: ClockView(run: run, next: next)
         case .gratitude: SpeakView(run: run, title: "What are you thankful for?", next: next)
         case .journaling: SpeakView(run: run, title: run.prompt, next: next)
-        case .prayer, .scripture, .learn: PrayerView(run: run, next: next)
+        case .prayer, .scripture, .learn: WatchPrayerView(run: run, prayers: run.prayers, next: next)
         }
     }
 
@@ -41,15 +41,16 @@ struct WatchRunView: View {
 
 /// The dark screen of a step with closed eyes: words, a sun, and the controls under the water. With
 /// the wrist down only lines are left.
-private struct CalmPage<Words: View>: View {
+struct CalmPage<Words: View, Controls: View>: View {
     @Environment(\.isLuminanceReduced) private var isDim
-    let run: WatchRun
     /// How high the sun is: 1 is just under the words, and at 0 it is down.
     let sun: Double
     /// The sun is only a shimmer behind long words.
     var isFaint = false
-    let next: () -> Void
+    /// A name that is in the sun, which always shows all of it then.
+    var name = ""
     @ViewBuilder var words: Words
+    @ViewBuilder var controls: Controls
     /// Where the words end on the screen.
     @State private var wordsEnd: CGFloat?
 
@@ -67,8 +68,10 @@ private struct CalmPage<Words: View>: View {
 
     private var sky: some View {
         GeometryReader { space in
-            let side = space.size.width / 208, base = space.size.height * 0.69, radius = 42 * side
-            let room = isFaint ? base : base - (wordsEnd ?? base / 2) - 6 * side, top = min(room, radius * 2 + 10 * side)
+            let side = space.size.width / 208, base = space.size.height * 0.69
+            let room = isFaint ? base : base - (wordsEnd ?? base / 2) - 6 * side
+            let radius = name.isEmpty ? 42 * side : max(20, min(47 * side, room / 1.8))
+            let top = name.isEmpty ? min(room, radius * 2 + 10 * side) : radius * 1.8
             ZStack(alignment: .topLeading) {
                 if isDim {
                     Color(0x0E130D)
@@ -84,6 +87,7 @@ private struct CalmPage<Words: View>: View {
                 }
                 .opacity(isFaint && !isDim ? 0.16 : 1)
                 .frame(width: radius * 2, height: radius * 2)
+                .overlay { if !name.isEmpty { SunName(name: name, radius: radius, size: 27 * radius / 47) } }
                 .position(x: space.size.width / 2, y: base + radius - sun * top)
                 .frame(width: space.size.width, height: base)
                 .clipped()
@@ -93,8 +97,14 @@ private struct CalmPage<Words: View>: View {
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
+}
 
-    @ViewBuilder private var controls: some View {
+/// Pause and Next, for a step with a clock.
+private struct StepControls: View {
+    let run: WatchRun
+    let next: () -> Void
+
+    var body: some View {
         if run.waits {
             WatchButton(title: "Start", isCalm: true) { run.toggleClock() }
         } else {
@@ -145,8 +155,10 @@ private struct BreatheView: View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: isStill || !run.isRunning || run.isOver)) { _ in
             let clock = run.session.clock
             let breath = Breath(at: min(clock.length, clock.elapsed(at: run.isRunning ? run.liveNow : run.now)))
-            CalmPage(run: run, sun: isStill ? 0.7 : 0.15 + 0.85 * breath.fullness, next: next) {
+            CalmPage(sun: isStill ? 0.7 : 0.15 + 0.85 * breath.fullness) {
                 WatchTitle(title(breath, isStill: isStill), size: 28)
+            } controls: {
+                StepControls(run: run, next: next)
             }
         }
     }
@@ -168,7 +180,7 @@ private struct ClockView: View {
 
     var body: some View {
         let clock = run.session.clock
-        CalmPage(run: run, sun: 1 - clock.progress(at: run.now), isFaint: run.step == .guided && !run.waits, next: next) {
+        CalmPage(sun: 1 - clock.progress(at: run.now), isFaint: run.step == .guided && !run.waits) {
             if run.step == .guided, !run.waits {
                 WatchTitle(run.isOver ? "Rest a moment" : run.guide.lines[run.guideLine], size: 21)
                     .id(run.guideLine)
@@ -181,6 +193,8 @@ private struct ClockView: View {
                     .accessibilityValue(Wording.time(clock.left(at: run.now)))
                 if run.step == .guided { Text(run.guide.title).font(.plain(15)) }
             }
+        } controls: {
+            StepControls(run: run, next: next)
         }
         // Before the start, the crown changes the length.
         .focusable(run.waits)
@@ -200,7 +214,11 @@ private struct SpeakView: View {
         VStack(alignment: .leading, spacing: 6) {
             WatchTitle(title, size: recorder.state == .recording ? 20 : 24).foregroundStyle(Color.forest).padding(.horizontal, 5)
             switch recorder.state {
-            case .recording: recording
+            case .recording:
+                RecordingControls(recorder: recorder) {
+                    run.keepRecording()
+                    next()
+                }
             case .denied: denied
             case .ready: ready
             }
@@ -222,23 +240,29 @@ private struct SpeakView: View {
         Spacer(minLength: 0)
         WatchButton(title: run.session.isLast ? "Finish" : "Next", look: .quiet, action: next)
     }
+}
+
+/// How loud and how long it is, while someone speaks.
+struct RecordingControls: View {
+    let recorder: Recorder
+    let keep: () -> Void
 
     @ViewBuilder private var sound: some View {
         HStack(spacing: 1.8) {
-            ForEach(Array(run.recorder.levels.enumerated()), id: \.offset) { _, level in
+            ForEach(Array(recorder.levels.enumerated()), id: \.offset) { _, level in
                 Capsule().fill(Color.sage).frame(width: 3, height: 3 + 35 * level)
             }
         }
         .frame(height: 38)
-        .animation(.linear(duration: 0.2), value: run.recorder.levels)
+        .animation(.linear(duration: 0.2), value: recorder.levels)
         .accessibilityHidden(true)
-        Text(Recording(file: "", seconds: Int(run.recorder.seconds)).length)
+        Text(Recording(file: "", seconds: Int(recorder.seconds)).length)
             .font(.plain(17, .semibold)).monospacedDigit().foregroundStyle(Color.ink).fixedSize()
             .accessibilityLabel("Recorded")
-            .accessibilityValue(Wording.time(run.recorder.seconds))
+            .accessibilityValue(Wording.time(recorder.seconds))
     }
 
-    @ViewBuilder private var recording: some View {
+    var body: some View {
         Spacer(minLength: 0)
         // Side by side on a small watch.
         ViewThatFits(in: .vertical) {
@@ -248,28 +272,8 @@ private struct SpeakView: View {
         .frame(maxWidth: .infinity)
         Spacer(minLength: 0)
         HStack(spacing: 6) {
-            WatchRound(icon: "xmark", label: "Throw it away", look: .quiet) { run.recorder.drop() }
-            WatchButton(title: "Keep") {
-                run.keepRecording()
-                next()
-            }
+            WatchRound(icon: "xmark", label: "Throw it away", look: .quiet) { recorder.drop() }
+            WatchButton(title: "Keep", action: keep)
         }
-    }
-}
-
-private struct PrayerView: View {
-    let run: WatchRun
-    let next: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Title("Who is on your mind?", size: 24).foregroundStyle(Color.forest)
-            Text("Say their name, and ask one good thing for them.").font(.plain(15)).foregroundStyle(Color.soft)
-            Spacer(minLength: 0)
-            WatchButton(title: run.session.isLast ? "Finish" : "Next", action: next)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .watchMargins()
-        .background { Color.cream.ignoresSafeArea() }
     }
 }

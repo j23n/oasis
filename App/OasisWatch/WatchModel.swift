@@ -22,14 +22,20 @@ final class WatchModel {
     private(set) var now: Date
 
     let store: OasisStore
+    /// The people to pray for. Nothing else of this library is used.
+    @ObservationIgnored private let people: OasisStore
     let phone: PhoneLink
     let reminders: Reminders
     @ObservationIgnored private let health: WatchHealth
     @ObservationIgnored private let settings: UserDefaults
     @ObservationIgnored let isDemo: Bool
 
-    init(store: OasisStore, phone: PhoneLink, reminders: Reminders, health: WatchHealth, settings: UserDefaults, isDemo: Bool = false) {
+    init(
+        store: OasisStore, people: OasisStore, phone: PhoneLink, reminders: Reminders, health: WatchHealth, settings: UserDefaults,
+        isDemo: Bool = false
+    ) {
         self.store = store
+        self.people = people
         self.phone = phone
         self.reminders = reminders
         self.health = health
@@ -44,12 +50,14 @@ final class WatchModel {
         #endif
         let settings = UserDefaults.standard
         let store = OasisStore(file: WatchFolder.file)
-        // It is only a copy of what the iPhone has, which comes again.
-        if store.problem == .damaged { store.startFresh() }
+        let people = OasisStore(file: WatchFolder.people)
+        // They are only a copy of what the iPhone has, which comes again.
+        for copy in [store, people] where copy.problem == .damaged { copy.startFresh() }
         store.didSave = { WidgetCenter.shared.reloadAllTimelines() }
-        let phone = PhoneLink(store: store, settings: settings, folder: .applicationSupportDirectory)
+        let phone = PhoneLink(store: store, people: people, settings: settings, folder: .applicationSupportDirectory)
         phone.start()
-        return WatchModel(store: store, phone: phone, reminders: Reminders(), health: WatchHealth(), settings: settings)
+        return WatchModel(
+            store: store, people: people, phone: phone, reminders: Reminders(), health: WatchHealth(), settings: settings)
     }
 
     var time: TimeOfDay { chosen ?? store.library.current(at: store.minute, on: store.library.day(at: now, in: store.calendar)) }
@@ -63,7 +71,7 @@ final class WatchModel {
     func practice(_ practice: Practice) { start(Session(practice: practice, now: store.now), look: time) }
 
     private func start(_ session: Session, look: TimeOfDay) {
-        let model = WatchRun(session: session, look: look, store: store, phone: phone, isDemo: isDemo)
+        let model = WatchRun(session: session, look: look, store: store, people: people, phone: phone, isDemo: isDemo)
         run = model
         model.begin()
     }
@@ -106,6 +114,11 @@ final class WatchModel {
     func enterForeground() async {
         now = store.now
         if store.problem != nil { store.load() }
+        // The names can't be read or written while the watch is locked.
+        if people.problem != nil || people.isUnsaved {
+            if people.problem != nil { people.load() }
+            phone.followAgain()
+        }
         run?.enterForeground()
         await reminders.refresh()
         reminders.update(for: store.library.checkIns)

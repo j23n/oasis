@@ -181,45 +181,6 @@ struct WritingStep: View {
     }
 }
 
-struct PrayerStep: View {
-    @Binding var name: String
-    var isWriting: FocusState<Bool>.Binding
-    let prayers: [PrayerFor]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Title("Who is on your mind?", size: 30).foregroundStyle(Color.forest)
-                Explanation("Say their name, and ask one good thing for them.")
-                let open = prayers.filter { !$0.answered }
-                if !open.isEmpty {
-                    Flow(spacing: 8, lineSpacing: 8) {
-                        ForEach(open) {
-                            Text($0.name).font(.plain(16)).padding(.horizontal, 16).frame(minHeight: 40)
-                                .background(Color.cream, in: Capsule(style: .circular))
-                        }
-                    }
-                }
-                TextField("Add someone to your list", text: $name, prompt: Text("Add someone to your list").foregroundStyle(Color(0x6B6552)))
-                    .font(.plain(17))
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .focused(isWriting)
-                    .submitLabel(.done)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 50)
-                    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.rule) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(22)
-            .card()
-            .padding(.horizontal, Theme.margin)
-            .padding(.vertical, 18)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-    }
-}
-
 struct LearnStep: View {
     @Binding var words: HiddenWords
     let verse: VerseRef

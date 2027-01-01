@@ -3,14 +3,16 @@ import SwiftUI
 
 /// The steps of a pause, one at a time. Dark green for closed eyes, paper to read and write.
 struct RunView: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var model: RunModel
     /// True when the last step was finished, false when the person left early.
     let done: (Bool) -> Void
 
     @FocusState private var isWriting: Bool
 
-    private var isCalm: Bool { model.step.isCalm }
+    private var isCalm: Bool { model.isCalm }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +26,8 @@ struct RunView: View {
         .foregroundStyle(isCalm ? Color.cream : .ink)
         .background { if isCalm { dusk.transition(.opacity) } }
         .animation(.easeInOut(duration: 0.5), value: model.session.index)
+        .animation(.easeInOut(duration: 0.5), value: isCalm)
+        .onChange(of: model.isRoundOver) { _, isOver in if isOver { advance() } }
         .task {
             await model.tick()
             if !Task.isCancelled { done(true) }
@@ -84,7 +88,9 @@ struct RunView: View {
                     model.store.saveNow()
                 })
                 .padding(.top, 12)
-        case .prayer: PrayerStep(name: $model.person, isWriting: $isWriting, prayers: model.store.library.prayers)
+        case .prayer: PrayerStep(
+                model: model, isWriting: $isWriting, add: { app.sheet = .prayer(.new) },
+                keep: { if let person = model.person { app.sheet = .prayer(.keep(person.id)) } })
         case .learn: LearnStep(words: $model.words, verse: model.learning)
         case .guided: GuidedStep(model: model)
         }
@@ -97,15 +103,42 @@ struct RunView: View {
             } else if model.step.showsTimeLeft, !model.step.hasClock {
                 timeLeft
             }
-            MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
-                if model.waits { return model.toggleClock() }
-                isWriting = false
-                if !model.advance() { done(true) }
+            if model.step == .prayer, model.round.page != .anyoneElse {
+                prayerButtons
+            } else {
+                MainButton(title: model.waits ? "Start" : model.session.isLast ? "Finish" : "Next", isCalm: isCalm) {
+                    if model.waits { return model.toggleClock() }
+                    advance()
+                }
             }
         }
         .padding(.horizontal, Theme.margin)
         .padding(.top, 10)
         .padding(.bottom, 10)
+    }
+
+    private func advance() {
+        isWriting = false
+        if !model.advance() { done(true) }
+    }
+
+    @ViewBuilder private var prayerButtons: some View {
+        switch model.round.page {
+        case .name:
+            HStack(spacing: 10) {
+                SoftButton(title: "Something changed", isCalm: true) { model.somethingChanged() }
+                MainButton(title: model.round.place == model.round.names.count - 1 ? "Amen" : "Next name", isCalm: true) {
+                    Task { await model.finishName(isStill: reduceMotion) }
+                }
+            }
+        case .change: SoftButton(title: "Not now") { model.notNow() }
+        case .thanks:
+            MainButton(title: "Amen") {
+                isWriting = false
+                model.finishThanks()
+            }
+        case .anyoneElse: EmptyView()
+        }
     }
 
     /// All that a single step needs. Silence and guided meditation have a clock of their own.

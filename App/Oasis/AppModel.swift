@@ -22,6 +22,7 @@ final class AppModel {
 
     enum Sheet: Identifiable {
         case edit(TimeOfDay), entry(OasisCore.Entry), mood(MoodFor), settings, health, books, search, bookmarks, plan, choosePlan
+        case prayer(PrayerEdit), person(PrayerFor.ID)
 
         var id: String {
             switch self {
@@ -35,12 +36,22 @@ final class AppModel {
             case .bookmarks: "bookmarks"
             case .plan: "plan"
             case .choosePlan: "choosePlan"
+            case .prayer: "prayer"
+            case .person(let id): "person.\(id)"
             }
         }
     }
 
     /// What a mood belongs to: what is being written, the open pause, or the pause that was just finished.
     enum MoodFor { case draft, session, pause }
+
+    /// What the page about a prayer does: add one, go on with one in a pause, or change one.
+    enum PrayerEdit { case new, keep(PrayerFor.ID), change(PrayerFor.ID) }
+
+    enum JournalSide: String, CaseIterable, Identifiable {
+        case write, entries, people
+        var id: Self { self }
+    }
 
     /// A finished pause, to show its tree.
     struct Finished: Equatable {
@@ -56,8 +67,12 @@ final class AppModel {
     var tab = Tab.today
     /// The keyboard is open, so the tab bar makes room.
     var isWriting = false
-    /// The journal shows its white page, and not the list of entries.
-    var isOnWhite = true
+    var journalSide = JournalSide.write
+    /// The journal shows its white page, and not a list.
+    var isOnWhite: Bool {
+        get { journalSide == .write }
+        set { journalSide = newValue ? .write : .entries }
+    }
     /// The first start shows what Oasis is.
     private(set) var isWelcoming: Bool
     var sheet: Sheet?
@@ -135,11 +150,19 @@ final class AppModel {
         start(Session(practice: .scripture, minutes: minutes, now: store.now), speaks: false, look: time, readsPlan: true)
     }
 
-    private func start(_ session: Session, speaks: Bool, look: TimeOfDay, verse: VerseRef? = nil, readsPlan: Bool = false) {
+    /// Prays for one person, or starts with how they are now.
+    func pray(for person: PrayerFor.ID, asksFirst: Bool = false) {
+        start(Session(practice: .prayer, now: store.now), speaks: false, look: time, person: person, asksFirst: asksFirst)
+    }
+
+    private func start(
+        _ session: Session, speaks: Bool, look: TimeOfDay, verse: VerseRef? = nil, readsPlan: Bool = false, person: PrayerFor.ID? = nil,
+        asksFirst: Bool = false
+    ) {
         finished = nil
         sheet = nil
         let model = RunModel(
-            session: session, speaks: speaks, look: look, learning: verse, readsPlan: readsPlan,
+            session: session, speaks: speaks, look: look, learning: verse, readsPlan: readsPlan, onlyFor: person, asksFirst: asksFirst,
             store: store, sound: sound, reminders: reminders, settings: settings)
         run = model
         model.begin()
@@ -228,12 +251,40 @@ final class AppModel {
         Task { await health.save(mood, at: store.now) }
     }
 
+    // MARK: Prayers
+
+    func tidyPrayers() {
+        let day = store.today, calendar = store.calendar
+        store.change { $0.tidyPrayers(on: day, in: calendar) }
+    }
+
+    func save(_ edit: PrayerEdit, name: String, ask: String, span: Prayer.Span, until: Day) {
+        let day = store.today, calendar = store.calendar
+        switch edit {
+        case .new:
+            let id = store.change { $0.pray(for: name, ask: ask, span: span, until: until, on: day, in: calendar) }
+            if let id { run?.add(id) }
+            sheet = nil
+        case .keep(let id):
+            store.change { $0.keepPraying(for: id, name: name, ask: ask, span: span, until: until, on: day, in: calendar) }
+            run?.keepPraying()
+            sheet = nil
+        case .change(let id):
+            store.change { $0.changePrayer(for: id, name: name, ask: ask, span: span, until: until, on: day, in: calendar) }
+            sheet = .person(id)
+        }
+        store.saveNow()
+    }
+
     // MARK: Coming and going
 
     func enterForeground() async {
         if store.problem == .closed { store.load() }
         watch?.merge()
-        if run == nil, finished == nil, sheet == nil { time = store.current }
+        if run == nil, finished == nil, sheet == nil {
+            time = store.current
+            tidyPrayers()
+        }
         health.refresh()
         await reminders.refresh()
         reminders.update(for: store.library.checkIns)

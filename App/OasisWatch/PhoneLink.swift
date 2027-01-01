@@ -14,14 +14,16 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     private(set) var waiting: [Handover]
 
     @ObservationIgnored private let store: OasisStore
+    @ObservationIgnored private let people: OasisStore
     @ObservationIgnored private let settings: UserDefaults
     @ObservationIgnored private let outbox: HandoverFolder?
     @ObservationIgnored private let session: WCSession?
     @ObservationIgnored private let log = Logger(subsystem: "com.j23n.oasis", category: "phone")
 
     /// Without a folder nothing is kept or sent, for made-up data.
-    init(store: OasisStore, settings: UserDefaults, folder: URL?) {
+    init(store: OasisStore, people: OasisStore, settings: UserDefaults, folder: URL?) {
         self.store = store
+        self.people = people
         self.settings = settings
         outbox = folder.map { HandoverFolder(url: $0.appending(path: "For the iPhone")) }
         waiting = outbox?.all() ?? []
@@ -39,8 +41,8 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     var isSavingMoods: Bool { settings.bool(forKey: Self.savesMoods) }
 
     /// Keeps something for the iPhone, and sends it when that is possible.
-    func handOver(visit: Visit? = nil, entry: OasisCore.Entry? = nil, sound: URL? = nil) {
-        let handover = Handover(date: store.now, visit: visit, entry: entry)
+    func handOver(visit: Visit? = nil, entry: OasisCore.Entry? = nil, prayer: PrayerChange? = nil, sound: URL? = nil) {
+        let handover = Handover(date: store.now, visit: visit, entry: entry, prayer: prayer)
         do {
             try outbox?.add(handover, sound: sound)
             waiting.append(handover)
@@ -91,6 +93,14 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         settings.set(snapshot.savesMoods, forKey: Self.savesMoods)
         store.change { $0.follow(snapshot, waiting: waiting) }
         store.saveNow()
+        guard people.problem == nil else { return }
+        people.change { $0.followPrayers(snapshot, waiting: waiting) }
+        people.saveNow()
+    }
+
+    /// Hears the latest news once more, for what couldn't be kept while the watch was locked.
+    func followAgain() {
+        if let news = session?.receivedApplicationContext[WatchKey.snapshot] as? Data { follow(news) }
     }
 
     // MARK: The session, which calls from a background thread
