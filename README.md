@@ -8,7 +8,7 @@ A calm app for iPhone, with a Christian twist. Four times a day it offers a paus
 
 - **Four pauses a day,** each with its own tree: First Light (an almond tree), Midday Pause (a palm), Examen (a pomegranate) and Entrust (a cedar). You choose the time, the steps, their order and how long each one takes. The day ends at 4 AM, so Entrust waits for a late night.
 - **Eight practices,** in a pause or on their own: breathwork, scripture, silence, gratitude, journaling, prayer, learning a verse by heart and guided meditation. The phone vibrates at the start and end of each step and, if you like, with each breath. Between practices, you choose when to move on.
-- **The whole Bible** (Berean Standard Bible) without a connection: search, highlight in four colors, save, share and learn by heart in four levels.
+- **The whole Bible** (Berean Standard Bible) without a connection: search, bookmark in four colors, share, and learn any bookmark by heart in four levels.
 - **A verse for each morning and evening** of the year, from [Daily Light on the Daily Path](docs/daily-light.md).
 - **A journal** with prompts, your mood if you like, and a list of the people you pray for.
 - **Your day in the journal:** a walk, your sleep, time in daylight or a mood from Apple Health can become a question to write about. You choose what Oasis may read. It looks when you open the journal, and keeps only what you add to an entry.

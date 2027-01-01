@@ -70,7 +70,7 @@ struct RootView: View {
         case .health: HealthView()
         case .books: BookPicker()
         case .search: SearchView(query: Demo.query)
-        case .kept: KeptVersesView()
+        case .bookmarks: BookmarksView()
         }
     }
 }

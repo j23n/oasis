@@ -145,14 +145,23 @@ final class OasisUITests: XCTestCase {
         see("The river path was empty.")
     }
 
-    func testMarksAndSavesAVerse() {
+    func testBookmarksAndLearnsAVerse() {
         demo("bible")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Verse 4.'")).firstMatch.tap()
+        tap("Bookmark")
         tap("Growth")
+        let learns = app.switches.firstMatch
+        XCTAssertTrue(learns.waitForExistence(timeout: 5))
+        learns.switches.firstMatch.tap()
+        see("Next practice: today")
         tap("Close verse actions")
-        tap("Save verse 4")
-        tap("Kept verses")
-        see("Even though I walk")
+        tap("Bookmarks")
+        see("Learning 3")
+        tap("Learn Romans 8:38 by heart")
+        see("Learning 4")
+        tap("Practice Psalm 23:4, next today")
+        see("Hide the words, keep the Word.")
+        see("Learn another bookmark")
     }
 
     func testFindsAPlaceInTheBible() {
@@ -169,10 +178,10 @@ final class OasisUITests: XCTestCase {
 
     func testLearnsAVerse() {
         demo("memorize")
-        tap("Hide more words")
+        tap("Hints")
         app.buttons["Hidden word"].firstMatch.tap()
-        tap("Hide more words")
-        tap("Hide more words")
+        tap("Almost")
+        tap("Recall")
         see("The whole verse, from memory.")
         tap("I remembered it")
         see("Well remembered. It comes back tomorrow.")
@@ -233,6 +242,16 @@ final class OasisUITests: XCTestCase {
         "mood": ["Also saved to Apple Health."],
         // The same, and 5D5745 on F4EFE5: 6.3
         "mood-words": ["Also saved to Apple Health.", "Choose as many as you like."],
+        // 29271F on FFFFFF: 15.0
+        "verse": ["Joy", "Peace", "Growth", "Love"],
+        // 29271F on F5F1E8: 13.3 at the top of the list, and on F1ECE0: 12.7 at its end
+        "bookmarks": [
+            "“Be still and know that I am God; I will be exalted among the nations, I will be exalted over the earth.”",
+            "The LORD is my shepherd; I shall not want.",
+            "He restores my soul; He guides me in the paths of righteousness for the sake of His name.",
+            "Surely goodness and mercy will follow me all the days of my life, and I will dwell in the house of the LORD forever.",
+            "For I am convinced that neither death nor life, neither angels nor principalities, neither the present nor the future, nor any powers,",
+        ],
         // 5D5745 on F7F3EA: 6.5, and 2E3D2B on DCDBCB: 8.3 for the other three
         "memorize": ["Hide the words, keep the Word.", "Hints", "Almost", "Recall"],
         // 2E3D2B on F7F3EB: 10.4, and 29271F on F6F2E9: 13.4
@@ -250,7 +269,7 @@ final class OasisUITests: XCTestCase {
         continueAfterFailure = true
         let screens = [
             "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "finished", "journal", "journal-day", "entries",
-            "mood", "mood-words", "bible", "memorize", "settings", "health", "welcome",
+            "mood", "mood-words", "bible", "verse", "bookmarks", "memorize", "settings", "health", "welcome",
         ]
         for screen in screens {
             demo(screen)
