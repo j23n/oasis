@@ -406,8 +406,9 @@ final class OasisUITests: XCTestCase {
         "journal-day": ["Write"],
         "journal-thanks": ["Write"],
         "recorded": ["Write"],
-        // 2E3D2B on E0E0D3: 8.7
-        "entries": ["Write"],
+        // 2E3D2B on E0E0D3: 8.7. The last card is partly behind the tab bar, so the audit sees the bar.
+        // Scrolled up, 2E3D2B on FFFFFF: 11.5, and 29271F on FFFFFF: 15.0
+        "entries": ["Write", "What do you want to carry into tomorrow?", "Less than I packed. The people, mostly."],
         "people": ["Write"],
         // F8F4EC on 4D5E48: 6.4
         "prayer": ["Something changed"],
