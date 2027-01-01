@@ -102,8 +102,9 @@ struct VerseRow: View {
     @Environment(AppModel.self) private var app
     let ref: VerseRef
     let text: String
-    var mark: Highlight?
-    var note: String?
+    var mark: BookmarkColor?
+    var lines: Int?
+    var hasRule = true
 
     var body: some View {
         Button { app.open(ref) } label: {
@@ -112,14 +113,13 @@ struct VerseRow: View {
                     if let mark { Circle().fill(mark.color).frame(width: 14, height: 14) }
                     Text(Bible.name(ref)).font(.plain(15, .medium))
                     Spacer()
-                    if let note { Text(note).font(.plain(14)) }
                 }
-                Text(text).font(.reading(19)).lineSpacing(4).multilineTextAlignment(.leading)
+                Text(text).font(.reading(19)).lineSpacing(4).lineLimit(lines).multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 13)
             .contentShape(.rect)
-            .overlay(alignment: .bottom) { Rule() }
+            .overlay(alignment: .bottom) { if hasRule { Rule() } }
         }
         .buttonStyle(Pressed())
         .accessibilityElement(children: .combine)
@@ -127,50 +127,110 @@ struct VerseRow: View {
     }
 }
 
-/// What someone saved, highlighted or is learning.
-struct KeptVersesView: View {
+/// Every bookmark. Each one can be learned by heart.
+struct BookmarksView: View {
+    private enum Filter: Hashable { case all, learning, color(BookmarkColor) }
+
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
+    @State private var chosen = Filter.all
+
+    private var library: Library { store.library }
 
     var body: some View {
-        let library = store.library
-        SheetPage(title: "Kept verses") {
-            if library.saved.isEmpty, library.highlights.isEmpty, library.learning.isEmpty {
-                Explanation("Tap a verse in the Bible to save it, highlight it or learn it by heart. You’ll find it here.")
+        SheetPage(title: "Bookmarks") {
+            if library.bookmarks.isEmpty {
+                Explanation("Tap a verse in the Bible to bookmark it. You’ll find it here, and can learn it by heart.")
+            } else {
+                filters
+                LazyVStack(spacing: 0) {
+                    Rule()
+                    ForEach(verses(filter), id: \.self, content: row)
+                }
             }
+        }
+    }
+
+    /// All of them, when the last one of a filter is gone.
+    private var filter: Filter { verses(chosen).isEmpty ? .all : chosen }
+
+    /// The next to practice come first, then the others as they are in the Bible.
+    private func verses(_ filter: Filter) -> [VerseRef] {
+        let learning = library.learning.sorted { ($0.due, $0.ref) < ($1.due, $1.ref) }.map(\.ref)
+        let all = learning + library.bookmarks.keys.filter { !learning.contains($0) }.sorted()
+        return switch filter {
+        case .all: all
+        case .learning: learning
+        case .color(let color): all.filter { library.bookmarks[$0] == color }
+        }
+    }
+
+    private var filters: some View {
+        Flow(spacing: 8, lineSpacing: 8) {
+            Pill(title: "All \(library.bookmarks.count)", isOn: filter == .all) { chosen = .all }
             if !library.learning.isEmpty {
-                section("Learning by heart") {
-                    ForEach(library.learning.sorted { $0.due < $1.due }) { item in
-                        VerseRow(ref: item.ref, text: text(item.ref), note: item.due <= store.today ? "Ready to practice" : nil)
-                            .contextMenu {
-                                Button("Practice", systemImage: "circle.circle") { app.memorize(item.ref) }
-                                Button("Stop learning", systemImage: "xmark") { store.change { $0.stopLearning(item.ref) } }
-                            }
-                            .accessibilityAction(named: "Practice") { app.memorize(item.ref) }
-                            .accessibilityAction(named: "Stop learning") { store.change { $0.stopLearning(item.ref) } }
-                    }
+                Pill(title: "Learning \(library.learning.count)", isOn: filter == .learning) { chosen = .learning }
+            }
+            ForEach(BookmarkColor.allCases.filter { !verses(.color($0)).isEmpty }) { color in
+                let isOn = filter == .color(color)
+                Button { chosen = isOn ? .all : .color(color) } label: {
+                    Circle().fill(color.color).frame(width: 24, height: 24)
+                        .padding(3)
+                        .overlay { if isOn { Circle().strokeBorder(Color.ink, lineWidth: 1.5) } }
+                        .frame(width: Theme.touch, height: Theme.touch)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(Pressed())
+                .accessibilityLabel(color.title)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
-            if !library.saved.isEmpty {
-                section("Saved") { ForEach(library.saved.sorted(), id: \.self) { VerseRow(ref: $0, text: text($0)) } }
-            }
-            if !library.highlights.isEmpty {
-                section("Highlighted") {
-                    ForEach(library.highlights.keys.sorted(), id: \.self) { ref in
-                        VerseRow(ref: ref, text: text(ref), mark: library.highlights[ref])
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Show")
+    }
+
+    private func row(_ verse: VerseRef) -> some View {
+        let item = library.learning.first { $0.ref == verse }
+        return HStack(spacing: 10) {
+            VerseRow(ref: verse, text: Bible.text(Passage(verse)) ?? "", mark: library.bookmarks[verse], lines: 2, hasRule: false)
+            if let item {
+                Button { app.memorize(verse) } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "circle.circle").font(.system(size: 14))
+                        Text(Wording.day(item.due, in: store).capitalizedFirst).font(.plain(14, .semibold))
                     }
+                    .foregroundStyle(Color.sageDeep)
+                    .frame(minWidth: Theme.touch, minHeight: Theme.touch)
+                    .contentShape(.rect)
                 }
+                .buttonStyle(Pressed())
+                .accessibilityLabel("Practice \(Bible.name(verse)), next \(Wording.day(item.due, in: store))")
+            } else {
+                Button { learn(verse) } label: {
+                    Text("Learn").font(.plain(15, .semibold)).foregroundStyle(Color.forest)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: Theme.touch)
+                        .background(Color.tint, in: Capsule(style: .circular))
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(Pressed())
+                .accessibilityLabel("Learn \(Bible.name(verse)) by heart")
             }
+        }
+        .overlay(alignment: .bottom) { Rule() }
+        .contentShape(.rect)
+        .contextMenu {
+            if item != nil { Button("Stop learning", systemImage: "xmark") { store.change { $0.stopLearning(verse) } } }
+            Button("Remove bookmark", systemImage: "bookmark.slash", role: .destructive) { store.change { $0.removeBookmark(verse) } }
         }
     }
 
-    private func text(_ ref: VerseRef) -> String { Bible.text(Passage(ref)) ?? "" }
-
-    private func section(_ title: String, @ViewBuilder _ rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SmallHeading(title).padding(.bottom, 8)
-            Rule()
-            LazyVStack(spacing: 0, content: rows)
-        }
+    private func learn(_ verse: VerseRef) {
+        let today = store.today
+        withAnimation(.easeInOut(duration: 0.2)) { store.change { $0.learn(verse, today: today) } }
     }
+}
+
+extension String {
+    fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

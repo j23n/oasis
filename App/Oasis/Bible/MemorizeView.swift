@@ -9,6 +9,8 @@ struct MemorizeView: View {
     @State private var praise: String?
 
     private var verses: [LearningVerse] { store.library.learning.sorted { ($0.due, $0.ref) < ($1.due, $1.ref) } }
+    /// The open verse, or the next one to practice when that one is no longer learned.
+    private var open: VerseRef? { verses.first { $0.ref == app.memorizing }?.ref ?? verses.first?.ref }
 
     var body: some View {
         ScrollView {
@@ -18,21 +20,23 @@ struct MemorizeView: View {
                     Text("Hide the words, keep the Word.").font(.plain(16)).foregroundStyle(Color.soft)
                 }
                 .padding(.horizontal, 6)
-                if let verse = app.memorizing ?? verses.first?.ref, verses.contains(where: { $0.ref == verse }) {
+                if let verse = open {
                     list(verse)
                     LearningCard(words: $words, verse: verse)
                     LevelPicker(words: $words)
                     if let praise { Explanation(praise).frame(maxWidth: .infinity).multilineTextAlignment(.center) }
-                    buttons(verse)
+                    if words.level == .recall { buttons(verse) }
                 } else {
                     empty
                 }
+                another
             }
             .padding(.horizontal, Theme.margin)
             .padding(.top, 6)
             .padding(.bottom, 16)
         }
-        .onAppear { if let verse = app.memorizing ?? verses.first?.ref { choose(verse) } }
+        .onChange(of: open, initial: true) { _, verse in if let verse { choose(verse) } }
+        .onChange(of: words.level) { _, level in if level != .read { praise = nil } }
     }
 
     private func choose(_ verse: VerseRef) {
@@ -50,7 +54,7 @@ struct MemorizeView: View {
                     Button { choose(item.ref) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(Bible.name(item.ref)).font(.plain(15, .semibold))
-                            Text("Next: \(when(item.due))").font(.plain(14)).foregroundStyle(isOn ? Color.onForest : .soft)
+                            Text("Next: \(Wording.day(item.due, in: store))").font(.plain(14)).foregroundStyle(isOn ? Color.onForest : .soft)
                         }
                         .foregroundStyle(isOn ? Color.cream : .ink)
                         .padding(.horizontal, 16)
@@ -73,33 +77,37 @@ struct MemorizeView: View {
 
     private func stop(_ verse: VerseRef) {
         store.change { $0.stopLearning(verse) }
-        if app.memorizing == verse {
-            app.memorizing = nil
-            if let first = verses.first { choose(first.ref) }
-        }
     }
 
-    /// "today", "tomorrow" or "in 3 days"
-    private func when(_ day: Day) -> String {
-        let days = day.number(in: store.calendar) - store.today.number(in: store.calendar)
-        return days <= 0 ? "today" : days == 1 ? "tomorrow" : "in \(days) days"
+    /// The way to the bookmarks that aren't learned yet.
+    @ViewBuilder private var another: some View {
+        let count = store.library.bookmarks.count - verses.count
+        if count > 0 {
+            Button { app.sheet = .bookmarks } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "bookmark").font(.system(size: 17)).foregroundStyle(Color.goldText)
+                    Text(verses.isEmpty ? "Learn a bookmark" : "Learn another bookmark").font(.plain(16, .semibold))
+                    Spacer()
+                    Text("\(count)").font(.plain(15)).foregroundStyle(Color.soft)
+                    Image(systemName: "chevron.right").font(.system(size: 14)).foregroundStyle(Color.soft)
+                }
+                .padding(.horizontal, 18)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .card(20)
+                .contentShape(.rect)
+            }
+            .buttonStyle(Pressed())
+        }
     }
 
     @ViewBuilder private func buttons(_ verse: VerseRef) -> some View {
-        if let next = words.level.next {
-            MainButton(title: "Hide more words") {
-                praise = nil
-                words.level = next
-            }
-        } else {
-            MainButton(title: "I remembered it") { practiced(verse, remembered: true) }
-            LinkButton(title: "Not yet") { practiced(verse, remembered: false) }.frame(maxWidth: .infinity)
-        }
+        MainButton(title: "I remembered it") { practiced(verse, remembered: true) }
+        LinkButton(title: "Not yet") { practiced(verse, remembered: false) }.frame(maxWidth: .infinity)
     }
 
     private func practiced(_ verse: VerseRef, remembered: Bool) {
         store.change { $0.practiced(verse, remembered: remembered, on: store.today, in: store.calendar) }
-        let next = store.library.learning.first { $0.ref == verse }.map { when($0.due) } ?? "tomorrow"
+        let next = store.library.learning.first { $0.ref == verse }.map { Wording.day($0.due, in: store) } ?? "tomorrow"
         words.level = .read
         praise = remembered ? "Well remembered. It comes back \(next)." : "It is yours a little more each time. It comes back \(next)."
     }
@@ -109,7 +117,7 @@ struct MemorizeView: View {
         return VStack(alignment: .leading, spacing: 16) {
             Text(Bible.name(verse)).font(.plain(15, .semibold)).foregroundStyle(Color.goldText)
             Text(Bible.text(Passage(verse)) ?? "").font(.display(26)).lineSpacing(5)
-            Explanation("Start with this one, or choose another in the Bible: tap a verse, then Memorize.")
+            Explanation("Start with this one, or choose another in the Bible: tap a verse, then Learn by heart.")
             MainButton(title: "Learn this verse") {
                 store.change { $0.learn(verse, today: store.today) }
                 choose(verse)

@@ -207,8 +207,8 @@ var today: Day { Day(now, in: calendar) }
         library.finish(.midday, on: today)
         library.save(Entry(title: "What made you glad today?", text: "The walk home.", date: now, verse: VerseRef("PSA", 23, 2)))
         library.pray(for: "Ruth")
-        library.mark(VerseRef("PSA", 23, 3), .peace)
-        library.toggleSaved(VerseRef("JHN", 3, 16))
+        library.bookmark(VerseRef("PSA", 23, 3), .peace)
+        library.bookmark(VerseRef("JHN", 3, 16))
         library.learn(VerseRef("PSA", 23, 1), today: today)
         library.ambience = .rain
         #expect(try Library.decode(library.encoded()) == library)
@@ -216,7 +216,30 @@ var today: Day { Day(now, in: calendar) }
 
     @Test func refusesAFileFromANewerApp() throws {
         #expect(throws: Library.TooNew(version: 9)) { try Library.decode(Data(#"{"version":9}"#.utf8)) }
-        #expect(try Library.decode(Data(#"{"version":1,"highlights":{"PSA.1.1":"glitter","PSA.1.2":"joy"}}"#.utf8)).highlights.count == 1)
+        #expect(try Library.decode(Data(#"{"version":1,"highlights":{"PSA.1.1":"glitter","PSA.1.2":"joy"}}"#.utf8)).bookmarks.count == 1)
+    }
+
+    @Test func turnsEarlierVersesIntoBookmarks() throws {
+        let file = #"{"version":1,"highlights":{"PSA.23.3":"peace"},"saved":["PSA.23.3","JHN.3.16"],"learning":[{"ref":"PSA.46.10","level":2,"due":"2026-06-01"}]}"#
+        let library = try Library.decode(Data(file.utf8))
+        #expect(library.bookmarks == [VerseRef("PSA", 23, 3): .peace, VerseRef("JHN", 3, 16): .joy, VerseRef("PSA", 46, 10): .joy])
+        #expect(library.learning.map(\.level) == [2])
+        #expect(try Library.decode(library.encoded()) == library)
+    }
+
+    @Test func learnsOnlyBookmarks() {
+        var library = Library()
+        let verse = VerseRef("PSA", 23, 1)
+        library.learn(verse, today: today)
+        #expect(library.bookmarks == [verse: .joy])
+        library.bookmark(verse, .love)
+        #expect(library.bookmarks == [verse: .love] && library.learning.count == 1)
+        library.stopLearning(verse)
+        #expect(library.bookmarks == [verse: .love] && library.learning.isEmpty)
+        library.learn(verse, today: today)
+        #expect(library.bookmarks == [verse: .love])
+        library.removeBookmark(verse)
+        #expect(library.bookmarks.isEmpty && library.learning.isEmpty)
     }
 
     @Test func dropsBlankEntriesAndDoublePrayers() {
@@ -259,9 +282,11 @@ var today: Day { Day(now, in: calendar) }
         var library = Library()
         library.save(Entry(title: "On Psalm 23:2", text: "Still.", date: now, verse: VerseRef("PSA", 23, 2)))
         library.pray(for: "Dad")
+        library.bookmark(VerseRef("JHN", 3, 16))
         let text = library.markdown { _ in "Today" }
         #expect(text.contains("## On Psalm 23:2\n\nToday\n\nStill.\n\n> He makes me lie down in green pastures; He leads me beside quiet waters.\n> Psalm 23:2"))
         #expect(text.contains("- Dad"))
+        #expect(text.contains("## Bookmarks\n\n- John 3:16"))
     }
 
     @Test func hidesMoreAndMoreWords() {

@@ -11,11 +11,12 @@ Everything is in one file, `library.json`, in the app's Application Support fold
 | `entries` | The journal: `id`, `title`, `text`, `date`, and if there are any `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
 | `draft` | What is being written in the journal, like an entry |
 | `prayers` | Names to pray for, and if the prayer was `answered` |
-| `highlights` | A color (`joy`, `peace`, `growth`, `love`) for each verse, such as `"PSA.23.3": "peace"` |
-| `saved` | Saved verses |
-| `learning` | Verses to learn by heart, with `level` and the day each is `due` |
+| `highlights` | The bookmarks: a color (`joy`, `peace`, `growth`, `love`) for each verse, such as `"PSA.23.3": "peace"` |
+| `learning` | The bookmarks to learn by heart, with `level` and the day each is `due` |
 | `place` | Where the Bible was open |
 | `bibleTextSize`, `ambience`, `prompt` | The text size, the background sound, and which prompt is next |
+
+Earlier versions also wrote `saved`, a list of verses without a color. They open as `joy` bookmarks, and so does a verse in `learning` that has no color.
 
 Verses are written as book, chapter and verse, with the book codes of USFM.
 

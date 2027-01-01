@@ -145,14 +145,23 @@ final class OasisUITests: XCTestCase {
         see("The river path was empty.")
     }
 
-    func testMarksAndSavesAVerse() {
+    func testBookmarksAndLearnsAVerse() {
         demo("bible")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Verse 4.'")).firstMatch.tap()
+        tap("Bookmark")
         tap("Growth")
+        let learns = app.switches.firstMatch
+        XCTAssertTrue(learns.waitForExistence(timeout: 5))
+        learns.switches.firstMatch.tap()
+        see("Next practice: today")
         tap("Close verse actions")
-        tap("Save verse 4")
-        tap("Kept verses")
-        see("Even though I walk")
+        tap("Bookmarks")
+        see("Learning 3")
+        tap("Learn Romans 8:38 by heart")
+        see("Learning 4")
+        tap("Practice Psalm 23:4, next today")
+        see("Hide the words, keep the Word.")
+        see("Learn another bookmark")
     }
 
     func testFindsAPlaceInTheBible() {
@@ -169,10 +178,10 @@ final class OasisUITests: XCTestCase {
 
     func testLearnsAVerse() {
         demo("memorize")
-        tap("Hide more words")
+        tap("Hints")
         app.buttons["Hidden word"].firstMatch.tap()
-        tap("Hide more words")
-        tap("Hide more words")
+        tap("Almost")
+        tap("Recall")
         see("The whole verse, from memory.")
         tap("I remembered it")
         see("Well remembered. It comes back tomorrow.")
@@ -252,7 +261,7 @@ final class OasisUITests: XCTestCase {
         continueAfterFailure = true
         let screens = [
             "midday", "night", "edit", "breathe", "silence", "scripture", "prayer", "finished", "journal", "journal-day", "entries",
-            "mood", "mood-words", "bible", "memorize", "settings", "health", "welcome",
+            "mood", "mood-words", "bible", "verse", "bookmarks", "memorize", "settings", "health", "welcome",
         ]
         for screen in screens {
             demo(screen)

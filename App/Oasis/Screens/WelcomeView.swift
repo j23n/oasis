@@ -12,7 +12,7 @@ struct WelcomeView: View {
         ("Welcome to Oasis", "A quiet place in your day. Four gentle pauses, rooted in scripture, prayer and stillness."),
         ("Four pauses a day", "Each one takes a few minutes and grows a tree of its own. If you miss one, nothing wilts."),
         ("Shape each pause", "Choose the steps, put them in your order and set how long each one takes."),
-        ("Scripture, always with you", "The whole Bible works offline. Save a verse, highlight it, or learn it by heart."),
+        ("Scripture, always with you", "The whole Bible works offline. Bookmark a verse in a color you like, and learn it by heart."),
     ]
 
     var body: some View {

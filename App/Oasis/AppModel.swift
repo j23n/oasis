@@ -21,7 +21,7 @@ final class AppModel {
     }
 
     enum Sheet: Identifiable {
-        case edit(TimeOfDay), entry(OasisCore.Entry), mood(MoodFor), settings, health, books, search, kept
+        case edit(TimeOfDay), entry(OasisCore.Entry), mood(MoodFor), settings, health, books, search, bookmarks
 
         var id: String {
             switch self {
@@ -32,7 +32,7 @@ final class AppModel {
             case .health: "health"
             case .books: "books"
             case .search: "search"
-            case .kept: "kept"
+            case .bookmarks: "bookmarks"
             }
         }
     }

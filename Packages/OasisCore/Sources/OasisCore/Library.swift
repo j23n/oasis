@@ -1,6 +1,7 @@
 import Foundation
 
-public enum Highlight: String, Codable, CaseIterable, Sendable, Identifiable {
+/// The color of a bookmark, which the verse also has on its page.
+public enum BookmarkColor: String, Codable, CaseIterable, Sendable, Identifiable {
     case joy, peace, growth, love
     public var id: Self { self }
     public var title: String { rawValue.capitalized }
@@ -82,8 +83,8 @@ public struct Library: Codable, Equatable, Sendable {
     /// How the app greets the person, if they want it to.
     public var name = ""
     public private(set) var prayers: [PrayerFor] = []
-    public private(set) var highlights: [VerseRef: Highlight] = [:]
-    public private(set) var saved: Set<VerseRef> = []
+    public private(set) var bookmarks: [VerseRef: BookmarkColor] = [:]
+    /// The bookmarks to learn by heart.
     public private(set) var learning: [LearningVerse] = []
     public var place = VerseRef("PSA", 23, 1)
     /// How many steps larger the Bible's text is, from 0 to 2.
@@ -186,19 +187,22 @@ public struct Library: Codable, Equatable, Sendable {
 
     // MARK: Bible
 
-    /// Marks a verse, or takes the mark off when it has the same one.
-    public mutating func mark(_ verse: VerseRef, _ highlight: Highlight) {
-        highlights[verse] = highlights[verse] == highlight ? nil : highlight
+    /// Bookmarks a verse, or gives its bookmark another color.
+    public mutating func bookmark(_ verse: VerseRef, _ color: BookmarkColor = .joy) { bookmarks[verse] = color }
+
+    /// Removes a bookmark, and stops learning its verse.
+    public mutating func removeBookmark(_ verse: VerseRef) {
+        bookmarks[verse] = nil
+        stopLearning(verse)
     }
 
-    public mutating func toggleSaved(_ verse: VerseRef) {
-        if saved.remove(verse) == nil { saved.insert(verse) }
-    }
-
+    /// Starts to learn a verse, which is then a bookmark as well.
     public mutating func learn(_ verse: VerseRef, today: Day) {
+        if bookmarks[verse] == nil { bookmark(verse) }
         if !learning.contains(where: { $0.ref == verse }) { learning.append(LearningVerse(ref: verse, today: today)) }
     }
 
+    /// The bookmark stays.
     public mutating func stopLearning(_ verse: VerseRef) { learning.removeAll { $0.ref == verse } }
 
     public mutating func practiced(_ verse: VerseRef, remembered: Bool, on day: Day, in calendar: Calendar) {
@@ -215,7 +219,7 @@ public struct Library: Codable, Equatable, Sendable {
     // MARK: Storage
 
     private enum CodingKeys: String, CodingKey {
-        case version, name, checkIns, visits, entries, draft, prayers, highlights, saved, learning, place, bibleTextSize, ambience, prompt
+        case version, name, checkIns, visits, entries, draft, prayers, bookmarks = "highlights", saved, learning, place, bibleTextSize, ambience, prompt
     }
 
     public struct TooNew: Error, Equatable { public let version: Int }
@@ -231,12 +235,14 @@ public struct Library: Codable, Equatable, Sendable {
         draft = try values.decodeIfPresent(Entry.self, forKey: .draft)
         name = try values.decodeIfPresent(String.self, forKey: .name) ?? ""
         prayers = try values.decodeIfPresent([PrayerFor].self, forKey: .prayers) ?? []
-        let marks = try values.decodeIfPresent([String: String].self, forKey: .highlights) ?? [:]
-        for (verse, mark) in marks {
-            if let verse = VerseRef(verse), let mark = Highlight(rawValue: mark) { highlights[verse] = mark }
+        let marks = try values.decodeIfPresent([String: String].self, forKey: .bookmarks) ?? [:]
+        for (verse, color) in marks {
+            if let verse = VerseRef(verse), let color = BookmarkColor(rawValue: color) { bookmarks[verse] = color }
         }
-        saved = Set(try values.decodeIfPresent([VerseRef].self, forKey: .saved) ?? [])
         learning = try values.decodeIfPresent([LearningVerse].self, forKey: .learning) ?? []
+        // Earlier versions kept saved verses and verses to learn apart from the colors.
+        let saved = try values.decodeIfPresent([VerseRef].self, forKey: .saved) ?? []
+        for verse in saved + learning.map(\.ref) where bookmarks[verse] == nil { bookmark(verse) }
         place = try values.decodeIfPresent(VerseRef.self, forKey: .place) ?? place
         bibleTextSize = try values.decodeIfPresent(Int.self, forKey: .bibleTextSize) ?? 0
         ambience = try values.decodeIfPresent(String.self, forKey: .ambience).flatMap(Ambience.init) ?? .stream
@@ -253,8 +259,7 @@ public struct Library: Codable, Equatable, Sendable {
         if !name.isEmpty { try values.encode(name, forKey: .name) }
         try values.encode(prayers, forKey: .prayers)
         try values.encode(
-            Dictionary(uniqueKeysWithValues: highlights.map { ($0.key.description, $0.value.rawValue) }), forKey: .highlights)
-        try values.encode(saved.sorted(), forKey: .saved)
+            Dictionary(uniqueKeysWithValues: bookmarks.map { ($0.key.description, $0.value.rawValue) }), forKey: .bookmarks)
         try values.encode(learning, forKey: .learning)
         try values.encode(place, forKey: .place)
         try values.encode(bibleTextSize, forKey: .bibleTextSize)
@@ -287,8 +292,8 @@ public struct Library: Codable, Equatable, Sendable {
         if !prayers.isEmpty {
             parts.append("## Praying for\n\n" + prayers.map { "- \($0.name)\($0.answered ? " (answered)" : "")" }.joined(separator: "\n"))
         }
-        if !saved.isEmpty {
-            parts.append("## Saved verses\n\n" + saved.sorted().map { "- \(Bible.name($0))" }.joined(separator: "\n"))
+        if !bookmarks.isEmpty {
+            parts.append("## Bookmarks\n\n" + bookmarks.keys.sorted().map { "- \(Bible.name($0))" }.joined(separator: "\n"))
         }
         return parts.joined(separator: "\n\n") + "\n"
     }

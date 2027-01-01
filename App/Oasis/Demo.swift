@@ -70,10 +70,9 @@ enum Demo {
         }
         for name in ["Ruth", "Dad", "Our street"] { library.pray(for: name) }
         if let ruth = library.prayers.first { library.toggleAnswered(ruth) }
-        library.mark(VerseRef("PSA", 23, 3), .peace)
-        library.mark(VerseRef("PSA", 23, 6), .joy)
-        library.toggleSaved(VerseRef("ROM", 8, 38))
-        library.toggleSaved(VerseRef("PSA", 23, 2))
+        library.bookmark(VerseRef("PSA", 23, 3), .peace)
+        library.bookmark(VerseRef("PSA", 23, 6))
+        library.bookmark(VerseRef("ROM", 8, 38), .love)
         library.learn(VerseRef("PSA", 46, 10), today: day)
         library.practiced(VerseRef("PSA", 23, 1), remembered: true, on: day.adding(-1, in: calendar), in: calendar)
         library.practiced(VerseRef("PSA", 23, 1), remembered: true, on: day, in: calendar)
@@ -101,7 +100,8 @@ enum Demo {
         case "bible-long": app.open(VerseRef("ROM", 8, 28))
         case "books": (app.tab, app.sheet) = (.bible, .books)
         case "search": (app.tab, app.sheet) = (.bible, .search)
-        case "kept": (app.tab, app.sheet) = (.bible, .kept)
+        case "bookmarks": (app.tab, app.sheet) = (.bible, .bookmarks)
+        case "verse": app.tab = .bible
         case "journal", "journal-day", "journal-ask", "journal-walk": app.tab = .journal
         case "entries":
             app.tab = .journal
@@ -119,14 +119,19 @@ enum Demo {
 
     /// What the search starts with in the pictures.
     static var query: String { show == "search" ? "quiet waters" : "" }
+    /// The verse that the Bible starts with open, in the pictures.
+    static var picked: VerseRef? { show == "verse" ? VerseRef("PSA", 23, 1) : nil }
     static var showsDay: Bool { show == "journal-day" || show == "journal-ask" || show == "journaling-day" }
     static var moodStep: Int { show == "mood-words" ? 1 : show == "mood-causes" ? 2 : 0 }
     /// "welcome" to "welcome-4"
     static var welcomePage: Int { show.hasPrefix("welcome-") ? (Int(show.suffix(1)) ?? 1) - 1 : 0 }
 }
 #else
+import OasisCore
+
 /// Where the screens start in the app itself.
 enum Demo {
+    static let picked: VerseRef? = nil
     static let query = "", showsDay = false, moodStep = 0, welcomePage = 0
 }
 #endif
