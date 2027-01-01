@@ -18,6 +18,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 | `App/Oasis/Design` | Every color, font and distance (`Theme`), the controls, the trees and the sky |
 | `App/Oasis/Services` | The store, reminders, Apple Health, sound and voice, and the Bible away from the main actor |
 | `App/Oasis/Run` | A pause while it runs: `RunModel` keeps the time, `Steps` has a screen for each practice |
+| `App/Oasis/Plan` | The reading plan: its cards, its pages, and Scripture when it reads the plan |
 | `App/Oasis/Screens`, `Bible`, `Journal` | The other screens |
 | `Tools` | Scripts that made the Bible text, the fonts, the sounds and the icon |
 
@@ -25,6 +26,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 
 - **It never scolds.** No streaks, no counts of missed days, nothing that wilts. Texts are warm, short and hopeful, and leave room for people who doubt.
 - **Cream paper, white cards, forest green,** with one filled button on a screen. The time of day changes only the sky over the oasis. Steps with closed eyes are dark green. Serif for what is read, sans serif for the rest.
+- A reading plan keeps a place and nothing else. It has no dates, and never says how long someone was away. Readings are cut at the Bible text's own headings (`Plan`).
 - A timer never advances to another practice by itself. The current step waits for Next. A final practice can still finish on its own, and nobody is cut off while reading or typing.
 - A step vibrates at its start and end, always. Only the breaths have a switch.
 - The words of the Bible always come from the Bible text, never from `Content.swift`. Lines that a guide speaks may quote it.

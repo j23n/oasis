@@ -20,7 +20,7 @@ struct HomeView: View {
                     .clipShape(.rect(cornerRadius: Theme.corner))
                     .animation(reduceMotion ? nil : .smooth(duration: 0.8), value: app.time)
                 day
-                verse
+                if store.library.planNext == nil { verse } else { PlanCard() }
                 anyTime
             }
             .padding(.horizontal, Theme.margin)
