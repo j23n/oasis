@@ -6,17 +6,17 @@ public struct PlanReading: Equatable, Sendable {
     public let blocks: [Chapter.Block]
 
     public var headings: [String] {
-        // Psalm 119 also has the Hebrew letter above each part, on its own.
-        blocks.compactMap { if case .heading(let text) = $0, text.count > 1 { text } else { nil } }
+        // Psalm 119 also has the Hebrew letter above each part, and the Psalms say where their five books begin.
+        blocks.compactMap { if case .heading(let text) = $0, text.count > 1, !text.hasPrefix("BOOK ") { text } else { nil } }
     }
 
     /// The first heading, or the name of the passage.
     public var title: String { headings.first ?? Bible.name(passage) }
 
-    /// The blocks without the heading that is already the title.
+    /// The blocks under the title.
     public var body: [Chapter.Block] {
         guard let index = blocks.firstIndex(of: .heading(title)) else { return blocks }
-        return Array(blocks[..<index] + blocks[(index + 1)...])
+        return Array(blocks[(index + 1)...])
     }
 
     /// The first verse, to look forward to.

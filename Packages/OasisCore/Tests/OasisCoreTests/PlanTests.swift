@@ -32,6 +32,7 @@ import Testing
                 let readings = chapter.readings(in: book.id, minutes: minutes)
                 #expect(readings.flatMap(\.blocks) == chapter.blocks, "\(book.name) \(chapter.number)")
                 #expect(readings.first?.passage.first.verse == 1)
+                #expect(readings.allSatisfy { $0.body.filter(isVerse) == $0.blocks.filter(isVerse) })
                 #expect(readings.allSatisfy { !$0.start.isEmpty && !$0.headings.isEmpty })
                 // None begins inside a verse.
                 let numbers = chapter.verses.map(\.number)
@@ -42,9 +43,17 @@ import Testing
         }
     }
 
+    private func isVerse(_ block: Chapter.Block) -> Bool { if case .verse = block { true } else { false } }
+
     @Test func namesAPartOfPsalm119() throws {
         let readings = try #require(Plan(book: "PSA")).readings(from: VerseRef("PSA", 119, 9), count: 1, minutes: 1)
         #expect(readings.first?.title == "BETH")
+    }
+
+    @Test func namesAPsalmThatBeginsABook() throws {
+        let readings = try #require(Plan(book: "PSA")).readings(from: VerseRef("PSA", 42, 1), count: 1, minutes: 3)
+        #expect(readings.first?.title == "As the Deer Pants for the Water")
+        #expect(readings.first?.body.first == .title("For the choirmaster. A Maskil of the sons of Korah."))
     }
 
     @Test func goesFromChapterToChapter() throws {
@@ -113,6 +122,11 @@ import Testing
         evening.remove(.scripture)
         library.update(evening)
         #expect(!library.readsPlan(.evening))
+        var morning = library.checkIn(.morning)
+        morning.change(.scripture, longer: true)
+        library.update(morning)
+        library.read(Passage("MRK", 16, 9, through: 20), on: today)
+        #expect(library.hasFinishedPlan && library.planMinutes() == 3, "What could come next is counted the same way.")
     }
 
     @Test func keepsThePlaceOfEachPlan() throws {
