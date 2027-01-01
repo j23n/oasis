@@ -12,6 +12,7 @@ enum Demo {
         case "first-day", "morning", "gratitude", "prayer": 7
         case "evening", "journaling": 18
         case "night", "guided", "finished-night": 21
+        case "after-midnight": 0
         default: 12
         }
         var calendar = Calendar(identifier: .gregorian)
@@ -44,7 +45,7 @@ enum Demo {
         var library = Library()
         guard show != "first-day", !show.hasPrefix("welcome") else { return library }
         library.name = "Anna"
-        let day = Day(today, in: calendar)
+        let day = library.day(at: today, in: calendar)
         if show == "breathe-silence" { library.update(CheckIn(time: .midday, minute: 750, steps: [.breathe, .silence], minutes: [.silence: 1])) }
         for (time, count) in [(TimeOfDay.morning, 34), (.midday, 48), (.evening, 30), (.night, 41)] {
             for back in 1...count { library.finish(time, on: day.adding(-back, in: calendar)) }

@@ -7,7 +7,7 @@ Everything is in one file, `library.json`, in the app's Application Support fold
 | `version` | 1. An app that finds a higher number changes nothing and asks to be updated. |
 | `checkIns` | For each time of day: `minute` after midnight, `steps` in order, `minutes` for steps whose length was changed, `reminds`, `speaks` |
 | `name` | How the app greets the person, if they gave one |
-| `visits` | Finished pauses, as `day` ("2026-12-27") and `time` |
+| `visits` | Finished pauses, as `day` ("2026-12-27") and `time`. One from after midnight has the day before, until 4 AM |
 | `entries` | The journal: `id`, `title`, `text`, `date`, and if there are any `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
 | `draft` | What is being written in the journal, like an entry |
 | `prayers` | Names to pray for, and if the prayer was `answered` |

@@ -150,11 +150,52 @@ var today: Day { Day(now, in: calendar) }
         #expect(library.current(at: 13 * 60, on: today) == .midday)
         library.finish(.midday, on: today)
         #expect(library.current(at: 13 * 60, on: today) == .evening)
-        #expect(library.next(after: 0, on: today)?.time == .morning)
+        #expect(library.next(after: 5 * 60, on: today)?.time == .morning)
         #expect(library.next(after: 17 * 60, on: today)?.time == .evening, "A missed one isn't next.")
         #expect(library.next(after: 22 * 60, on: today) == nil)
         library.finish(.night, on: today)
         #expect(library.current(at: 23 * 60, on: today) == .night)
+    }
+
+    private func date(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2027, month: 1, day: day, hour: hour, minute: minute))!
+    }
+
+    @Test func keepsTheNightInTheDayBefore() {
+        var library = Library()
+        let eve = library.day(at: date(1, 21, 0), in: calendar)
+        #expect(library.day(at: date(2, 0, 20), in: calendar) == eve)
+        #expect(library.day(at: date(2, 3, 59), in: calendar) == eve)
+        #expect(library.day(at: date(2, 4, 0), in: calendar) == eve.adding(1, in: calendar))
+        #expect(library.day(at: date(1, 2, 0), in: calendar).description == "2026-12-31")
+
+        #expect(library.current(at: 20, on: eve) == .night)
+        #expect(library.current(at: 3 * 60 + 59, on: eve) == .night)
+        library.finish(.night, on: library.day(at: date(2, 0, 20), in: calendar))
+        #expect(library.isDone(.night, on: eve) && library.current(at: 40, on: eve) == .night)
+        #expect(library.next(after: 40, on: eve) == nil, "The missed ones stay quiet.")
+
+        let morning = library.day(at: date(2, 4, 0), in: calendar)
+        #expect(library.current(at: 4 * 60, on: morning) == .morning)
+        #expect(!library.isDone(.night, on: morning) && library.current(at: 22 * 60, on: morning) == .night)
+    }
+
+    @Test func turnsTheDayBeforeAnEarlyMorning() {
+        var library = Library()
+        library.update(CheckIn(time: .morning, minute: 4 * 60 + 15, steps: [.breathe]))
+        #expect(library.dayStart == 3 * 60 + 15)
+        #expect(library.current(at: 3 * 60 + 14, on: today) == .night)
+        #expect(library.current(at: 3 * 60 + 15, on: today) == .morning)
+        library.update(CheckIn(time: .morning, minute: 10, steps: [.breathe]))
+        #expect(library.dayStart == 0)
+    }
+
+    @Test func keepsACheckInAfterMidnightLast() {
+        var library = Library()
+        library.update(CheckIn(time: .night, minute: 30, steps: [.breathe]))
+        #expect(library.ordered.map(\.time) == TimeOfDay.allCases)
+        #expect(library.next(after: 23 * 60, on: today)?.time == .night)
+        #expect(library.current(at: 45, on: today) == .night)
     }
 
     @Test func survivesBeingStored() throws {

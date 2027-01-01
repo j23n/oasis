@@ -81,6 +81,7 @@ final class AppModel {
         self.settings = settings
         self.sound = sound
         time = store.current
+        health.startOfToday = { store.startOfToday }
         isWelcoming = store.problem == nil && store.library.visits.isEmpty && !settings.bool(forKey: Self.welcomed)
     }
 
@@ -130,8 +131,7 @@ final class AppModel {
     func endRun(isDone: Bool) {
         guard let run else { return }
         if isDone, let time = run.session.time {
-            let today = store.today
-            store.change { $0.finish(time, on: today) }
+            store.change { $0.finish(time, on: run.day) }
             finished = Finished(time: time, minutes: 0, entry: run.lastEntry)
         }
         lastQuiet = run.end()

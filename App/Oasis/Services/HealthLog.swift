@@ -25,6 +25,9 @@ final class HealthLog {
     /// Today, as far as the journal has asked. It isn't kept.
     private(set) var facts: [DayFact] = []
 
+    /// Where the day begins that the journal looks at.
+    @ObservationIgnored var startOfToday: () -> Date = { Calendar.current.startOfDay(for: .now) }
+
     let isAvailable: Bool
     @ObservationIgnored private let health: HKHealthStore?
     @ObservationIgnored private let settings: UserDefaults
@@ -126,9 +129,9 @@ final class HealthLog {
     func look(now: Date = .now, calendar: Calendar = .current) async {
         guard !isDemo else { return }
         guard let health, !reading.isEmpty else { return facts = [] }
-        let today = calendar.startOfDay(for: now)
+        let today = startOfToday(), evening = calendar.startOfDay(for: today).addingTimeInterval(-6 * 3600)
         let day = HKQuery.predicateForSamples(withStart: today, end: now, options: .strictStartDate)
-        let night = HKQuery.predicateForSamples(withStart: today.addingTimeInterval(-6 * 3600), end: now, options: .strictStartDate)
+        let night = HKQuery.predicateForSamples(withStart: evening, end: now, options: .strictStartDate)
         let others = NSCompoundPredicate(andPredicateWithSubpredicates: [
             day, NSCompoundPredicate(notPredicateWithSubpredicate: HKQuery.predicateForObjects(from: HKSource.default())),
         ])

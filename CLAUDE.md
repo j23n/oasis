@@ -31,6 +31,7 @@ A calm check-in app for iPhone, with a Christian twist. The README says what it 
 - A reminder is only a nudge to begin. It never lists the steps or the minutes.
 - The app asks for notifications and for saving to Apple Health only after a finished pause or in the settings, once. It asks to read the day only in the journal.
 - Apple Health gets one entry for a whole session, as long as the time that was really spent (`QuietTime`), and moods that someone chose. What is read there is shown in the journal and not kept, except for the one fact that someone adds to an entry. It never goes into a log.
+- A day ends at 4 AM, or an hour before an earlier First Light (`Library.dayStart`), so a late night still belongs to the day before. Use `OasisStore.today` for anything that counts by day. Times and dates next to them stay those of the clock.
 - In the code a pause is a `CheckIn`, and its names are only in `TimeOfDay`. The stored names never change.
 - `LibraryFile` never writes over a file that it couldn't read. A change to the file has to open what earlier versions wrote ([docs/storage.md](docs/storage.md)).
 

@@ -6,7 +6,7 @@ A calm app for iPhone, with a Christian twist. Four times a day it offers a paus
 
 ## What it does
 
-- **Four pauses a day,** each with its own tree: First Light (an almond tree), Midday Pause (a palm), Examen (a pomegranate) and Entrust (a cedar). You choose the time, the steps, their order and how long each one takes.
+- **Four pauses a day,** each with its own tree: First Light (an almond tree), Midday Pause (a palm), Examen (a pomegranate) and Entrust (a cedar). You choose the time, the steps, their order and how long each one takes. The day ends at 4 AM, so Entrust waits for a late night.
 - **Eight practices,** in a pause or on their own: breathwork, scripture, silence, gratitude, journaling, prayer, learning a verse by heart and guided meditation. Timed ones move on by themselves, so that you can keep your eyes closed, and the phone vibrates at the start, the end and, if you like, with each breath.
 - **The whole Bible** (Berean Standard Bible) without a connection: search, highlight in four colors, save, share and learn by heart in four levels.
 - **A journal** with prompts, your mood if you like, and a list of the people you pray for.

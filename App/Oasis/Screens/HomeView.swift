@@ -32,7 +32,7 @@ struct HomeView: View {
     private var heading: some View {
         HStack {
             VStack(alignment: .leading, spacing: 0) {
-                Text(store.now.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.plain(15)).foregroundStyle(Color.soft)
+                Text(store.today.date(in: store.calendar).formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.plain(15)).foregroundStyle(Color.soft)
                 Title(store.library.name.isEmpty ? "Peace to you" : "Peace to you, \(store.library.name)", size: 28)
                     .foregroundStyle(Color.forest)
             }
@@ -45,7 +45,7 @@ struct HomeView: View {
     // MARK: The day
 
     private var day: some View {
-        let pauses = store.library.checkIns.sorted { $0.minute < $1.minute }
+        let pauses = store.library.ordered
         return VStack(spacing: 0) {
             ForEach(pauses) { pause in
                 if pause.time != pauses.first?.time { Rule() }

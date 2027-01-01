@@ -68,6 +68,22 @@ final class OasisUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Pause"].exists, "Silence runs without a tap.")
     }
 
+    /// At 0:40 it is still the day before, and its last pause waits.
+    func testFinishesTheDayAfterMidnight() {
+        demo("after-midnight")
+        see("Wednesday, May 13")
+        tap("Begin, 5 minutes")
+        tap("Next")
+        see("What are you thankful for?")
+        tap("Next")
+        tap("Start")
+        tap("Finish")
+        see("Your cedar has grown")
+        see("That was the last pause today")
+        tap("Back to your oasis")
+        see("Again, 5 minutes")
+    }
+
     func testLeavesAPauseEarly() {
         demo("midday")
         tap("Begin, 7 minutes")

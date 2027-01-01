@@ -12,6 +12,8 @@ final class RunModel: Identifiable {
     private(set) var speaks: Bool
     /// The time of day that gives the color, and the verse.
     let look: TimeOfDay
+    /// The day that it started on and counts for, even when the next one begins on the way.
+    let day: Day
     let reading: Content.Reading
     let guide: Content.Guide
     let prompt: String
@@ -55,10 +57,11 @@ final class RunModel: Identifiable {
         self.settings = settings
         breathsVibrate = !settings.bool(forKey: Self.silentBreaths)
         now = store.now
-        reading = Content.reading(for: look, on: store.today, in: store.calendar)
+        day = store.today
+        reading = Content.reading(for: look, on: day, in: store.calendar)
         guide = Content.guide(for: look)
         prompt = Content.prompt(store.library.prompt)
-        let verse = learning ?? store.library.dueVerse(on: store.today) ?? reading.passage.first
+        let verse = learning ?? store.library.dueVerse(on: day) ?? reading.passage.first
         self.learning = verse
         words = HiddenWords(Bible.text(Passage(verse)) ?? "", level: .hints)
     }
@@ -122,8 +125,8 @@ final class RunModel: Identifiable {
         case .prayer:
             store.change { $0.pray(for: person) }
         case .learn:
-            let remembered = words.level == .recall, today = store.today, calendar = store.calendar
-            store.change { $0.practiced(learning, remembered: remembered, on: today, in: calendar) }
+            let remembered = words.level == .recall, day = day, calendar = store.calendar
+            store.change { $0.practiced(learning, remembered: remembered, on: day, in: calendar) }
         default: break
         }
     }

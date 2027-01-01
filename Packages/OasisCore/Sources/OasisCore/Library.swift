@@ -112,16 +112,32 @@ public struct Library: Codable, Equatable, Sendable {
         visits.insert(Visit(day: day, time: time)).inserted
     }
 
+    /// The minute after midnight when a new day begins. The night belongs to the day before, so that
+    /// the last check-in can wait until someone goes to bed. An early morning check-in moves it forward.
+    public var dayStart: Int { max(0, min(4 * 60, checkIn(.morning).minute - 60)) }
+
+    /// The day that a moment belongs to. Shortly after midnight it is still the day before.
+    public func day(at date: Date, in calendar: Calendar) -> Day {
+        let parts = calendar.dateComponents([.hour, .minute], from: date), day = Day(date, in: calendar)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0) < dayStart ? day.adding(-1, in: calendar) : day
+    }
+
+    /// How many minutes of the day are over at a minute after midnight.
+    private func elapsed(at minute: Int) -> Int { (minute - dayStart + 24 * 60) % (24 * 60) }
+
+    /// The check-ins from the start of the day to its end.
+    public var ordered: [CheckIn] { checkIns.sorted { elapsed(at: $0.minute) < elapsed(at: $1.minute) } }
+
     /// The first check-in that is still to come today and isn't done. One that was missed stays quiet.
     public func next(after minute: Int, on day: Day) -> CheckIn? {
-        checkIns.sorted { $0.minute < $1.minute }.first { $0.minute > minute && !isDone($0.time, on: day) }
+        ordered.first { elapsed(at: $0.minute) > elapsed(at: minute) && !isDone($0.time, on: day) }
     }
 
     /// The check-in to open the app with: the latest one whose time has come, or the next one when
     /// that is done.
     public func current(at minute: Int, on day: Day) -> TimeOfDay {
-        let ordered = checkIns.sorted { $0.minute < $1.minute }
-        if let started = ordered.last(where: { $0.minute <= minute + 60 }), !isDone(started.time, on: day) {
+        let ordered = ordered, now = elapsed(at: minute)
+        if let started = ordered.last(where: { elapsed(at: $0.minute) <= now + 60 }), !isDone(started.time, on: day) {
             return started.time
         }
         return (next(after: minute, on: day) ?? ordered.last ?? .starting(.night)).time

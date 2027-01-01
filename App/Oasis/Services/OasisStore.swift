@@ -34,7 +34,13 @@ final class OasisStore {
     }
 
     var now: Date { clock() }
-    var today: Day { Day(now, in: calendar) }
+    /// The day that the pauses belong to. It ends in the night, not at midnight.
+    var today: Day { library.day(at: now, in: calendar) }
+    /// When it began.
+    var startOfToday: Date {
+        let noon = today.date(in: calendar), minute = library.dayStart
+        return calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: noon) ?? noon
+    }
 
     var minute: Int {
         let parts = calendar.dateComponents([.hour, .minute], from: now)
@@ -103,9 +109,9 @@ final class OasisStore {
         return date.formatted(date: .omitted, time: .shortened)
     }
 
-    /// "Today", "Yesterday", "Thursday" or "Dec 3".
+    /// "Today", "Yesterday", "Thursday" or "Dec 3". It stands next to the time, so it goes by the calendar.
     func label(day date: Date) -> String {
-        let days = today.number(in: calendar) - Day(date, in: calendar).number(in: calendar)
+        let days = Day(now, in: calendar).number(in: calendar) - Day(date, in: calendar).number(in: calendar)
         switch days {
         case 0: return "Today"
         case 1: return "Yesterday"
