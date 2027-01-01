@@ -138,6 +138,7 @@ struct HomeView: View {
                 ForEach(Practice.allCases.filter { $0 != .learn }) { practice in
                     PracticePill(title: practice.title, icon: practice.icon, color: practice.color) { app.practice(practice) }
                 }
+                PracticePill(title: "Reading plan", icon: "text.book.closed", color: Practice.scripture.color) { app.sheet = .plan }
             }
         }
         .padding(.horizontal, 6)

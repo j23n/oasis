@@ -287,6 +287,34 @@ final class OasisUITests: XCTestCase {
         see("Next in Mark, whenever you like")
     }
 
+    func testStartsAPlanInTheBible() {
+        demo("bible")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Start a reading plan'")).firstMatch.tap()
+        see("There are no dates")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark'")).firstMatch.tap()
+        see("Reading Mark")
+        let midday = app.switches.matching(NSPredicate(format: "label CONTAINS 'Midday Pause'")).firstMatch
+        XCTAssertTrue(midday.waitForExistence(timeout: 5))
+        XCTAssertEqual(midday.value as? String, "0", "No pause reads a plan before someone says so.")
+        midday.switches.firstMatch.tap()
+        tap("Close")
+        see("Next in your plan, Mark 1:1")
+        tap("Today")
+        tap("Begin, 7 minutes")
+        tap("Next")
+        see("Next time, Mark 1:")
+    }
+
+    func testStartsAndStopsAPlanOnToday() {
+        demo("midday")
+        see("Verse for today")
+        tap("Reading plan")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Philippians'")).firstMatch.tap()
+        see("Reading Philippians")
+        tap("No plan for now")
+        see("Verse for today")
+    }
+
     func testGoesOnFromAnotherChapter() {
         demo("plan-page")
         see("Next, Mark 4:1–20")

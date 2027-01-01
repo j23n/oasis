@@ -5,9 +5,12 @@ import SwiftUI
 struct PlanView: View {
     enum Page { case plan, choose, books }
 
+    @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
     @State var page = Page.plan
+    /// The plan ends when the sheet is gone, so that it doesn't change on the way down.
+    @State private var stops = false
 
     private var library: Library { store.library }
     private var minutes: Int { library.planMinutes(for: app.time) }
@@ -32,6 +35,7 @@ struct PlanView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: page)
+        .onDisappear { if stops { store.change { $0.stopPlan() } } }
     }
 
     private func choose(back: (() -> Void)?) -> some View {
@@ -47,16 +51,39 @@ struct PlanView: View {
             pauses
             chapters(plan, next)
             following
-            LinkButton(title: "Change plan") { page = .choose }.padding(.horizontal, 6)
+            Flow(spacing: 26) {
+                LinkButton(title: "Change plan") { page = .choose }
+                LinkButton(title: "No plan for now", color: .soft) {
+                    stops = true
+                    dismiss()
+                }
+            }
+            .padding(.horizontal, 6)
         }
     }
 
-    /// The pauses that read this plan.
-    private var pauses: some View {
-        ForEach(library.ordered.filter { library.readsPlan($0.time) }) { pause in
-            CardRow(
-                icon: pause.time.icon, title: pause.time.title, text: "Reads this plan at \(store.label(minute: pause.minute))"
-            ) { app.sheet = .edit(pause.time) }
+    /// The pauses with Scripture, each of which can read this plan.
+    @ViewBuilder private var pauses: some View {
+        let pauses = library.ordered.filter { $0.steps.contains(.scripture) }
+        if !pauses.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SmallHeading("Read it in a pause").padding(.horizontal, 6)
+                VStack(spacing: 0) {
+                    ForEach(pauses) { pause in
+                        SwitchRow(
+                            title: pause.time.title, text: store.label(minute: pause.minute), icon: pause.time.icon,
+                            isLast: pause.time == pauses.last?.time,
+                            isOn: Binding { pause.followsPlan } set: { isOn in
+                                var pause = pause
+                                pause.followsPlan = isOn
+                                store.change { $0.update(pause) }
+                            })
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 2)
+                .card()
+            }
         }
     }
 

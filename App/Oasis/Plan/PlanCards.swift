@@ -50,11 +50,11 @@ struct PlanCard: View {
     }
 }
 
-/// The plan's next reading as a row that leads to the plan.
+/// The plan's next reading as a row that leads to the plan. Without a plan, the way to a first one.
 struct NextReadingRow: View {
     @Environment(AppModel.self) private var app
     @Environment(OasisStore.self) private var store
-    /// After a pause, when the next reading can wait, or the plan may be finished.
+    /// After a pause, when the next reading can wait.
     var isLater = false
 
     var body: some View {
@@ -65,9 +65,11 @@ struct NextReadingRow: View {
                     icon: "book.closed", title: reading.title,
                     text: isLater ? "Next in \(plan.name), whenever you like" : "Next in your plan, \(Bible.name(reading.passage))"
                 ) { app.sheet = .plan }
-            } else if isLater {
+            } else {
                 CardRow(icon: "book.closed", title: "You have read \(plan.name)", text: "What would you like next?") { app.sheet = .plan }
             }
+        } else if !isLater {
+            CardRow(icon: "book.closed", title: "Start a reading plan", text: "A little at a time, without dates") { app.sheet = .plan }
         }
     }
 }
