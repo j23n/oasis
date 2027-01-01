@@ -16,6 +16,7 @@ final class WatchRun: Identifiable {
     /// Moves forward a few times a second.
     private(set) var now: Date
     let recorder: Recorder
+    let prayers: WatchPrayers
     /// The last entry that was spoken on the way, for the mood afterwards.
     private(set) var entry: OasisCore.Entry?
 
@@ -28,7 +29,7 @@ final class WatchRun: Identifiable {
     @ObservationIgnored private var lastBreath: Bool?
     @ObservationIgnored private var lastLine: Int?
 
-    init(session: Session, look: TimeOfDay, store: OasisStore, phone: PhoneLink, isDemo: Bool) {
+    init(session: Session, look: TimeOfDay, store: OasisStore, people: OasisStore, phone: PhoneLink, isDemo: Bool) {
         self.session = session
         self.store = store
         self.phone = phone
@@ -37,6 +38,7 @@ final class WatchRun: Identifiable {
         guide = Content.guide(for: look)
         prompt = Content.prompt(store.library.prompt)
         recorder = Recorder(isDemo: isDemo)
+        prayers = WatchPrayers(people: people, phone: phone, day: store.today)
         runtime.left = { [weak self] in self?.leave() }
     }
 
@@ -58,6 +60,7 @@ final class WatchRun: Identifiable {
         hasRung = false
         lastBreath = nil
         lastLine = nil
+        if step == .prayer { prayers.begin() }
         guard isRunning else { return }
         quiet.start(at: now)
         feel(.start)
@@ -137,6 +140,7 @@ final class WatchRun: Identifiable {
     /// Keeps what was said as an entry, and gives it to the iPhone.
     func keepRecording() {
         guard let (sound, seconds) = recorder.finish() else { return }
+        if step == .prayer { return prayers.finishThanks((sound, seconds)) }
         let isThanks = step == .gratitude
         let entry = OasisCore.Entry(
             kind: isThanks ? .gratitude : .journal, title: isThanks ? OasisCore.Entry.thanks : prompt, text: "", date: store.now,
@@ -174,6 +178,7 @@ final class WatchRun: Identifiable {
     /// Ends it, early or not, and says when it was, for Apple Health.
     func end() -> DateInterval? {
         keepRecording()
+        prayers.end()
         quiet.stop(at: store.now)
         runtime.stop()
         store.saveNow()

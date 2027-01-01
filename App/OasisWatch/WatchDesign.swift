@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The one filled button of a screen.
 struct WatchButton: View {
-    enum Look { case filled, quiet }
+    enum Look { case filled, quiet, glass }
 
     let title: String
     var icon: String?
@@ -13,17 +13,42 @@ struct WatchButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 7) {
-                if let icon { Image(systemName: icon).font(.system(size: 16, weight: .semibold)) }
-                Text(title).font(.plain(17, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(look == .quiet || isCalm ? Color.forest : .cream)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(look == .quiet ? Color(0xE4E6D9) : isCalm ? .blush : .forest, in: Capsule(style: .circular))
-            .contentShape(.capsule)
+        Button(action: action) { WatchButtonLabel(title: title, icon: icon, look: look, isCalm: isCalm) }.buttonStyle(.plain)
+    }
+}
+
+/// How a `WatchButton` looks, also for what the system opens, such as dictation.
+struct WatchButtonLabel: View {
+    let title: String
+    var icon: String?
+    var look = WatchButton.Look.filled
+    var isCalm = false
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if let icon { Image(systemName: icon).font(.system(size: 16, weight: .semibold)) }
+            Text(title).font(.plain(17, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .buttonStyle(.plain)
+        .foregroundStyle(ink)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(paper, in: Capsule(style: .circular))
+        .contentShape(.capsule)
+    }
+
+    private var ink: Color {
+        switch look {
+        case .filled: isCalm ? .forest : .cream
+        case .quiet: .forest
+        case .glass: .cream
+        }
+    }
+
+    private var paper: Color {
+        switch look {
+        case .filled: isCalm ? .blush : .forest
+        case .quiet: Color(0xE4E6D9)
+        case .glass: .white.opacity(0.16)
+        }
     }
 }
 

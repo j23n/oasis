@@ -1,11 +1,14 @@
 import Foundation
 
-/// What the iPhone tells the watch. Nothing of the journal is in it.
+/// What the iPhone tells the watch. The names of the people to pray for are in it, and what is asked
+/// for them. Nothing else of the journal is.
 public struct WatchSnapshot: Codable, Equatable, Sendable {
     public let checkIns: [CheckIn]
     /// The latest days of each pause, as many as a tree needs to be grown.
     public let visits: [TimeOfDay: [Day]]
     public let prompt: Int
+    /// Only those whose prayers are open.
+    public let prayers: [PrayerFor]
     /// What the person lets Oasis save in Apple Health.
     public let savesMinutes: Bool
     public let savesMoods: Bool
@@ -16,6 +19,7 @@ public struct WatchSnapshot: Codable, Equatable, Sendable {
         checkIns = library.checkIns
         visits = Dictionary(grouping: library.visits, by: \.time).mapValues { Array($0.map(\.day).sorted().suffix(Growth.full)) }
         prompt = library.prompt
+        prayers = library.prayersForTheWatch
         self.savesMinutes = savesMinutes
         self.savesMoods = savesMoods
         self.received = received
@@ -28,12 +32,14 @@ public struct Handover: Codable, Equatable, Sendable, Identifiable {
     public let date: Date
     public let visit: Visit?
     public let entry: Entry?
+    public let prayer: PrayerChange?
 
-    public init(id: UUID = UUID(), date: Date, visit: Visit? = nil, entry: Entry? = nil) {
+    public init(id: UUID = UUID(), date: Date, visit: Visit? = nil, entry: Entry? = nil, prayer: PrayerChange? = nil) {
         self.id = id
         self.date = date
         self.visit = visit
         self.entry = entry
+        self.prayer = prayer
     }
 }
 
@@ -41,6 +47,7 @@ extension Library {
     /// Adds what the watch handed over. The parts of one entry can come one by one, and in any order.
     public mutating func take(_ handover: Handover) {
         if let visit = handover.visit { finish(visit.time, on: visit.day) }
+        if let prayer = handover.prayer { take(prayer, at: handover.date) }
         guard let new = handover.entry else { return }
         if var entry = entries.first(where: { $0.id == new.id }) {
             entry.recording = entry.recording ?? new.recording

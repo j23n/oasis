@@ -174,7 +174,8 @@ public struct Library: Codable, Equatable, Sendable {
         return (next(after: minute, on: day) ?? ordered.last ?? .starting(.night)).time
     }
 
-    /// Makes the watch's library like the iPhone's. What the iPhone doesn't have yet stays.
+    /// Makes the watch's library like the iPhone's. What the iPhone doesn't have yet stays. The names
+    /// from `prayers` never go in here (`followPrayers`).
     public mutating func follow(_ snapshot: WatchSnapshot, waiting: [Handover]) {
         for checkIn in snapshot.checkIns { update(checkIn) }
         visits = Set(snapshot.visits.flatMap { time, days in days.map { Visit(day: $0, time: time) } })

@@ -32,6 +32,8 @@ A file that can't be read is never written over. The app says so and offers to k
 
 The watch has a `library.json` of its own, in a folder that its watch-face widget can read as well. It holds the pauses and the finished days, which come from the iPhone, and nothing that was said or chosen in the journal.
 
+The people to pray for are in a second `library.json`, in the folder `People`, which the widget can't read and which is closed while the watch is locked. Only open prayers come from the iPhone: at most 50 people, and the first 120 letters of what is asked. A change to a prayer (`PrayerChange`) names the prayer's id, so that one which arrives late, twice or in another order can't end a newer prayer.
+
 What was finished on the watch waits in its folder `For the iPhone`, as one small file for each and its sound beside it, until the iPhone confirms that it has it. On the iPhone it goes through the folder `From the watch`, because it can arrive while the iPhone is locked and `library.json` can't be read. Files there can be written at any time, and be read only while the iPhone is unlocked.
 
 What Apple Health may give and get, which offers were made and if breaths vibrate is in UserDefaults, because it belongs to this iPhone.

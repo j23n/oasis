@@ -12,8 +12,13 @@ public struct LibraryFile: Sendable {
     }
 
     public let url: URL
+    /// It can only be read while the device is unlocked.
+    private let isProtected: Bool
 
-    public init(folder: URL) { url = folder.appending(path: "library.json") }
+    public init(folder: URL, isProtected: Bool = true) {
+        url = folder.appending(path: "library.json")
+        self.isProtected = isProtected
+    }
 
     /// The library, or a new one when there is no file yet.
     public func load() throws(Problem) -> Library {
@@ -31,8 +36,8 @@ public struct LibraryFile: Sendable {
     public func save(_ library: Library) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         var options: Data.WritingOptions = .atomic
-        #if os(iOS)
-        options.insert(.completeFileProtection)
+        #if os(iOS) || os(watchOS)
+        if isProtected { options.insert(.completeFileProtection) }
         #endif
         try library.encoded().write(to: url, options: options)
     }

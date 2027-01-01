@@ -185,14 +185,15 @@ struct CalmSun: View {
 }
 
 /// A name that fits in the sun.
-private struct SunName: View {
+struct SunName: View {
     let name: String
     let radius: CGFloat
+    var size: CGFloat = 46
 
     var body: some View {
         Text(name)
-            .font(.display(46))
-            .tracking(-0.7)
+            .font(.display(size))
+            .tracking(-0.015 * size)
             .lineLimit(name.contains(" ") ? 2 : 1)
             .minimumScaleFactor(0.3)
             .multilineTextAlignment(.center)

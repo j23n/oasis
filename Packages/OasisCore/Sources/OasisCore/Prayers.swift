@@ -91,6 +91,8 @@ public struct PrayerFor: Codable, Equatable, Sendable, Identifiable {
         self.prayers = prayers
     }
 
+    func isNamed(_ name: String) -> Bool { self.name.lowercased() == name.lowercased() }
+
     /// What is asked for them now.
     public var open: Prayer? { prayers.last.flatMap { $0.isOpen ? $0 : nil } }
     /// The prayers that are over, the latest first.
@@ -186,6 +188,7 @@ extension Library {
     static let near = 3
 
     public func person(_ id: PrayerFor.ID) -> PrayerFor? { prayers.first { $0.id == id } }
+    func person(named name: String) -> PrayerFor? { prayers.first { $0.isNamed(name) } }
 
     /// The people to pray for in a pause: first who has a day near and hasn't come up today, then
     /// whoever hasn't come up for the longest.
@@ -238,7 +241,7 @@ extension Library {
         let name = name.trimmed
         guard !name.isEmpty else { return nil }
         let id: PrayerFor.ID
-        if let person = prayers.first(where: { $0.name.lowercased() == name.lowercased() }) {
+        if let person = person(named: name) {
             id = person.id
         } else {
             let person = PrayerFor(name: name, prayers: [])
@@ -297,6 +300,6 @@ extension Library {
     }
 }
 
-private extension String {
+extension String {
     var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 }

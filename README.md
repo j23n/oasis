@@ -14,7 +14,7 @@ A calm app for iPhone and Apple Watch, with a Christian twist. Four times a day 
 - **Your day in the journal:** a walk, your sleep, time in daylight or a mood from Apple Health can become a question to write about. You choose what Oasis may read. It looks when you open the journal, and keeps only what you add to an entry.
 - **Reminders** at the times you chose, if you want them.
 - **Apple Health,** if you want it: Oasis saves mindful minutes and your mood there.
-- **On Apple Watch,** also without your iPhone nearby: the four pauses, breaths you can feel, silence, guided meditation, a journal and gratitude that you speak, and your mood. Your iPhone gets it all when it is near again. Scripture, learning by heart and your past entries stay on the iPhone.
+- **On Apple Watch,** also without your iPhone nearby: the four pauses, breaths you can feel, silence, guided meditation, a journal and gratitude that you speak, the people you pray for, and your mood. Your iPhone gets it all when it is near again. Scripture, learning by heart, your past entries and the list of your people stay on the iPhone.
 - **Voice or text:** the voice is one from your iPhone. The stream, the rain and the bell are made by a script in this repository.
 
 There is no account, no tracking and no server. What you write is encrypted on your iPhone, and you can export it in the app's settings.
@@ -23,7 +23,6 @@ There is no account, no tracking and no server. What you write is encrypted on y
 
 - Sync between iPhones, and an app for iPad or Mac
 - Playing a voice recording, which the watch already makes, in the iPhone app
-- The people you pray for on the watch
 - A dark look for the night
 - Apple's Journaling Suggestions
 - Recorded voices for the guided meditations
