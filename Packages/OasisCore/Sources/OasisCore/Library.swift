@@ -258,7 +258,7 @@ public struct Library: Codable, Equatable, Sendable {
 
     /// How long a reading is: as long as Scripture in this pause, or in the first one that reads the plan.
     public func planMinutes(for time: TimeOfDay? = nil) -> Int {
-        let following = ordered.filter { readsPlan($0.time) }
+        let following = plan == nil ? [] : ordered.filter { $0.followsPlan && $0.steps.contains(.scripture) }
         let checkIn = following.first { $0.time == time } ?? following.first
         return checkIn?.length(of: .scripture) ?? Practice.scripture.defaultMinutes
     }
