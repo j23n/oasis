@@ -21,7 +21,7 @@ final class WatchRun: Identifiable {
 
     @ObservationIgnored private let store: OasisStore
     @ObservationIgnored private let phone: PhoneLink
-    @ObservationIgnored private let runtime = Runtime()
+    @ObservationIgnored private let runtime: Runtime?
     @ObservationIgnored private var quiet = QuietTime()
     @ObservationIgnored private var hasRung = false
     @ObservationIgnored private var isAway = false
@@ -37,7 +37,9 @@ final class WatchRun: Identifiable {
         guide = Content.guide(for: look)
         prompt = Content.prompt(store.library.prompt)
         recorder = Recorder(isDemo: isDemo)
-        runtime.left = { [weak self] in self?.leave() }
+        // The system would open the app again between two pictures.
+        runtime = isDemo ? nil : Runtime()
+        runtime?.left = { [weak self] in self?.leave() }
     }
 
     var step: Practice { session.step }
@@ -49,7 +51,7 @@ final class WatchRun: Identifiable {
     var liveNow: Date { store.now }
 
     func begin() {
-        runtime.start()
+        runtime?.start()
         enterStep()
     }
 
@@ -158,10 +160,10 @@ final class WatchRun: Identifiable {
         if isRunning, !isOver { session.clock.pause(at: now) }
     }
 
-    func leaveForeground() { if !runtime.isRunning { leave() } }
+    func leaveForeground() { if runtime?.isRunning != true { leave() } }
 
     func enterForeground() {
-        runtime.start()
+        runtime?.start()
         guard isAway else { return }
         isAway = false
         now = store.now
@@ -175,7 +177,7 @@ final class WatchRun: Identifiable {
     func end() -> DateInterval? {
         keepRecording()
         quiet.stop(at: store.now)
-        runtime.stop()
+        runtime?.stop()
         store.saveNow()
         return quiet.toSave
     }
