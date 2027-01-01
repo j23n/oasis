@@ -199,7 +199,7 @@ final class OasisUITests: XCTestCase {
         see("Next, Mark 4:1–20")
         tap("Mark 9")
         see("Next, Mark 9:1")
-        tap("Read now, 3 minutes")
+        tapOnTop("Read now, 3 minutes")
         see("Next time, Mark 9:")
         tap("Finish")
         tap("Bible")
