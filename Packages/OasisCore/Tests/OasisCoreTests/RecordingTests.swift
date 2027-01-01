@@ -40,6 +40,27 @@ import Testing
         #expect(try kind(#""title":"Tea","kind":"song""#) == .journal)
     }
 
+    @Test func writesTheWordsOutOnce() throws {
+        var library = Library()
+        let first = Recording(file: "a.m4a", seconds: 3), second = Recording(file: "b.m4a", seconds: 3)
+        library.save(Entry(title: "Tea", text: "With Ruth. ", date: now, recording: first))
+        library.draft = Entry(title: "", text: "", date: now, recording: second)
+        #expect(library.unwritten == [second, first])
+        library.writeOut(" She laughed.\n", of: first)
+        library.writeOut("", of: second)
+        #expect(library.entries[0].text == "With Ruth.\n\nShe laughed.")
+        #expect(library.draft?.text == "")
+        #expect(library.unwritten.isEmpty)
+        library.writeOut("Again", of: first)
+        #expect(library.entries[0].text == "With Ruth.\n\nShe laughed.")
+        #expect(try Library.decode(library.encoded()).unwritten.isEmpty)
+    }
+
+    @Test func aRecordingWithoutTheMarkIsNotWrittenOut() throws {
+        let recording = try JSONDecoder().decode(Recording.self, from: Data(#"{"file":"a.m4a","seconds":3}"#.utf8))
+        #expect(recording == Recording(file: "a.m4a", seconds: 3))
+    }
+
     @Test func keepsAndRemovesSoundFiles() throws {
         let folder = folder(), sound = folder.appending(path: "new.m4a")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

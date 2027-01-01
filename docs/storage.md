@@ -8,7 +8,7 @@ Everything but the sounds is in one file, `library.json`, in the app's Applicati
 | `checkIns` | For each time of day: `minute` after midnight, `steps` in order, `minutes` for steps whose length was changed, `reminds`, `speaks` |
 | `name` | How the app greets the person, if they gave one |
 | `visits` | Finished pauses, as `day` ("2026-12-27") and `time`. One from after midnight has the day before, until 4 AM |
-| `entries` | The journal: `id`, `kind` (`journal` or `gratitude`), `title`, `text`, `date`, and if there are any `recording` (`file` and its length in `seconds`), `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
+| `entries` | The journal: `id`, `kind` (`journal` or `gratitude`), `title`, `text`, `date`, and if there are any `recording` (`file`, its length in `seconds`, and `isWrittenOut` once its words are in the `text`), `verse`, `mood` (`pleasantness` from -3 to 3, `words`, `causes`) and `fact` (what came from Apple Health: `kind`, `title`, `detail`, `question`) |
 | `draft` | What is being written in the journal, like an entry |
 | `prayers` | Names to pray for, and if the prayer was `answered` |
 | `highlights` | The bookmarks: a color (`joy`, `peace`, `growth`, `love`) for each verse, such as `"PSA.23.3": "peace"` |
