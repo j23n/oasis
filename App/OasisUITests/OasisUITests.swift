@@ -33,7 +33,7 @@ final class OasisUITests: XCTestCase {
         see("Paused")
         tap("Continue")
         tap("Next")
-        see("What happens when you stop")
+        see("I want to know Christ")
         tap("Next")
         XCTAssertFalse(app.buttons["Next"].exists, "Silence waits for Start.")
         tap("Start")
