@@ -135,11 +135,16 @@ import Testing
         try disk.save(library)
 
         func parts(_ data: Data) throws -> NSMutableDictionary {
-            let all = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            var all = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            // Version 1 knew gratitude by its title, and wrote no kind.
+            func withoutKind(_ entry: [String: Any]) -> [String: Any] { entry.filter { $0.key != "kind" } }
+            all["entries"] = try #require(all["entries"] as? [[String: Any]]).map(withoutKind)
+            all["draft"] = withoutKind(try #require(all["draft"] as? [String: Any]))
             return NSMutableDictionary(dictionary: all.filter { $0.key != "version" && $0.key != "prayers" })
         }
         #expect(try parts(Data(contentsOf: disk.url)) == parts(Data(file.utf8)))
         #expect(try disk.load() == library)
+        #expect(library.entries.map(\.kind) == [.journal, .gratitude])
         #expect(library.prayers.map(\.name) == ["Ruth", "Dad", "Our street"])
         #expect(library.prayers.map { $0.open != nil } == [true, false, true])
     }
