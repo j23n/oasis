@@ -20,7 +20,8 @@ struct HomeView: View {
                     .clipShape(.rect(cornerRadius: Theme.corner))
                     .animation(reduceMotion ? nil : .smooth(duration: 0.8), value: app.time)
                 day
-                if store.library.planNext == nil { verse } else { PlanCard() }
+                verse
+                if hasPlan { PlanCard() }
                 anyTime
             }
             .padding(.horizontal, Theme.margin)
@@ -111,20 +112,28 @@ struct HomeView: View {
 
     // MARK: Under it
 
+    private var hasPlan: Bool { store.library.planNext != nil }
+
+    /// On dark green, or on a white card when the plan's card is the dark one.
     private var verse: some View {
         let passage = Content.reading(for: app.time, on: store.today, in: store.calendar)
         return Button { app.open(passage.first) } label: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Verse for today").font(.plain(14)).foregroundStyle(Color.onForest)
+                Text("Verse for today").font(.plain(14)).foregroundStyle(hasPlan ? Color.soft : .onForest)
                 Text(Bible.text(passage) ?? "").font(.display(21)).lineSpacing(4).multilineTextAlignment(.leading)
-                Text(Bible.name(passage)).font(.plain(14)).foregroundStyle(Color.onForest)
+                Text(Bible.name(passage)).font(.plain(14)).foregroundStyle(hasPlan ? Color.soft : .onForest)
             }
-            .foregroundStyle(Color.cream)
+            .foregroundStyle(hasPlan ? Color.forest : .cream)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
-            .background(
-                LinearGradient(colors: [.forest, Color(0x4D6046)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: .rect(cornerRadius: Theme.corner))
+            .background {
+                if hasPlan {
+                    Color.clear.card()
+                } else {
+                    LinearGradient(colors: [.forest, Color(0x4D6046)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        .clipShape(.rect(cornerRadius: Theme.corner))
+                }
+            }
         }
         .buttonStyle(Pressed())
         .accessibilityElement(children: .combine)

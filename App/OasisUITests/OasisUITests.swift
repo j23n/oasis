@@ -275,6 +275,7 @@ final class OasisUITests: XCTestCase {
         tapOnTop("Done")
         see("Your plan, Mark")
         tapOnTop("Done")
+        see("Verse for today")
         see("Next in Mark, 1:1")
         tap("Begin, 7 minutes")
         tap("Next")
