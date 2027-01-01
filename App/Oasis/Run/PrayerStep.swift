@@ -75,8 +75,12 @@ struct PrayerStep: View {
                     Circle().fill(Color.blush.opacity(index <= place ? 1 : 0.32)).frame(width: 8, height: 8)
                 }
             }
+            // Large enough to find by touch, without moving the dots.
+            .padding(.horizontal, 10).padding(.top, 36)
+            .contentShape(.accessibility, .rect)
             .accessibilityElement()
             .accessibilityLabel("Name \(place + 1) of \(count)")
+            .padding(.horizontal, -10).padding(.top, -36)
         }
     }
 
