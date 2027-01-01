@@ -10,6 +10,8 @@
 	<string>Saves the time of your pauses as mindful minutes, and your mood when you choose one.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Records what you say into your journal. The recordings stay on this iPhone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Writes out what you recorded in your journal. This happens on your iPhone.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>OasisDisplay-Regular.ttf</string>
