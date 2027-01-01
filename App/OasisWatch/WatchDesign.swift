@@ -54,6 +54,7 @@ struct WatchButtonLabel: View {
             Text(title).font(.plain(17, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(ink)
+        .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, minHeight: 44)
         .background(paper, in: Capsule(style: .circular))
         .contentShape(.capsule)
