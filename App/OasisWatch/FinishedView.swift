@@ -27,9 +27,9 @@ struct FinishedView: View {
     private var tree: some View {
         let visits = store.library.visits(to: time), isMoon = Theme(time).isMoon
         return VStack(alignment: .leading, spacing: 5) {
-            Title("Your \(time.tree.name)\nhas \(visits < 2 ? "sprouted" : "grown")", size: 24)
+            WatchTitle("Your \(time.tree.name)\nhas \(visits < 2 ? "sprouted" : "grown")", size: 24)
                 .foregroundStyle(isMoon ? Color.cream : .forest)
-            Text(next).font(.plain(15)).foregroundStyle(isMoon ? Color.onForest : .soft)
+            Text(next).font(.plain(15 * max(0.9, WatchTitle.scale))).foregroundStyle(isMoon ? Color.onForest : .soft)
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 WatchRound(
@@ -42,7 +42,8 @@ struct FinishedView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .watchMargins()
-        .background { WatchScene(time: time, visits: visits, place: 0.77) }
+        .background { WatchScene(time: time, visits: visits, place: 0.8) }
+        .clock(isOnDark: isMoon)
     }
 
     private var next: String {
@@ -52,7 +53,7 @@ struct FinishedView: View {
 
     private var reminders: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Title("Would a quiet reminder help?", size: 22).foregroundStyle(Color.forest).padding(.horizontal, 5)
+            WatchTitle("Would a quiet reminder help?", size: 22).foregroundStyle(Color.forest).padding(.horizontal, 5)
             Spacer(minLength: 0)
             WatchButton(title: "Remind me") { answer(true) }
             WatchButton(title: "No, thanks", look: .quiet) { answer(false) }
@@ -60,6 +61,7 @@ struct FinishedView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .watchMargins()
         .background { Color.cream.ignoresSafeArea() }
+        .clock(isOnDark: false)
     }
 
     private func answer(_ isWanted: Bool) {
@@ -87,7 +89,7 @@ struct WatchMoodView: View {
     var body: some View {
         VStack(spacing: 6) {
             Spacer()
-            Title(Mood.name(level), size: 21).foregroundStyle(Color.forest).multilineTextAlignment(.center)
+            WatchTitle(Mood.name(level), size: 21).lineLimit(1).foregroundStyle(Color.forest).multilineTextAlignment(.center)
             HStack(spacing: 5) {
                 ForEach(Array(Mood.range), id: \.self) { step in
                     Circle().fill(step == level ? Color.sageDeep : .sage.opacity(0.35))
@@ -103,6 +105,7 @@ struct WatchMoodView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .watchMargins()
         .background { sky }
+        .clock(isOnDark: false)
         .focusable()
         .focused($isFocused)
         .digitalCrownRotation($value, from: -3, through: 3, by: 1, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
@@ -117,7 +120,7 @@ struct WatchMoodView: View {
 
     private var sky: some View {
         GeometryReader { space in
-            let index = level + 3, side = space.size.width / 208, base = space.size.height * 0.5
+            let index = level + 3, side = space.size.width / 208, base = space.size.height - 118
             ZStack(alignment: .topLeading) {
                 MoodColor.skies[index]
                 ZStack {

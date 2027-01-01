@@ -82,6 +82,18 @@ enum Demo {
                 title: walk.question, text: "The river path was empty and the light was low and gold. I said the verse out loud at the bridge, and laughed at myself.",
                 date: today, mood: Mood(2, words: [.grateful]), fact: walk)
         }
+        if show.hasPrefix("plan") || show == "source" || show == "bible-plan", let mark = Plan(book: "MRK") {
+            var midday = library.checkIn(.midday)
+            midday.change(.scripture, longer: true)
+            midday.followsPlan = true
+            library.update(midday)
+            library.choose(mark)
+            library.read(Passage("MRK", 3, 20, through: 35), on: day.adding(show == "plan-return" ? -14 : -1, in: calendar))
+            if show == "plan-last" || show == "plan-finished" { library.goOn(from: VerseRef("MRK", 16, 14)) }
+            if show == "plan-finished" { library.read(Passage("MRK", 16, 14, through: 20), on: day) }
+            if show == "plan-mixed" { library.choose(.mixed) }
+            if show == "plan-psalm" { library.choose(.bible); library.goOn(from: VerseRef("PSA", 42, 1)) }
+        }
         pray(show, in: &library, on: day, calendar: calendar)
         library.bookmark(VerseRef("PSA", 23, 3), .peace)
         library.bookmark(VerseRef("PSA", 23, 6))
@@ -165,6 +177,16 @@ enum Demo {
             app.tab = .journal
             app.sheet = app.store.library.entries.first.map { .entry($0) }
         case "settings": app.sheet = .settings
+        case "plan-page", "plan-mixed", "plan-finished": app.sheet = .plan
+        case "plan-choose": app.sheet = .choosePlan
+        case "plan-read", "plan-return", "plan-last", "plan-psalm": app.readPlan()
+        case "plan-done":
+            app.begin(.midday)
+            while app.run?.advance() == true {}
+            app.endRun(isDone: true)
+        case "source": app.sheet = .edit(.midday)
+        case "bible-plan": app.tab = .bible
+        case "chapters": (app.tab, app.sheet) = (.bible, .books)
         case "health": app.sheet = .health
         default: break
         }
@@ -176,6 +198,9 @@ enum Demo {
     static var query: String { show == "search" ? "quiet waters" : "" }
     /// The verse that the Bible starts with open, in the pictures.
     static var picked: VerseRef? { show == "verse" ? VerseRef("PSA", 23, 1) : nil }
+    /// The book whose chapters the list starts with.
+    static var openBook: Book? { show == "chapters" ? Bible.book("PSA") : nil }
+    static var showsSource: Bool { show == "source" }
     static var showsDay: Bool { show == "journal-day" || show == "journal-ask" || show == "journaling-day" }
     /// The entries start with only those about gratitude.
     static var onlyGratitude: Bool { show == "entries-thanks" }
@@ -191,6 +216,8 @@ import OasisCore
 /// Where the screens start in the app itself.
 enum Demo {
     static let picked: VerseRef? = nil
+    static let openBook: Book? = nil
+    static let showsSource = false
     static let query = "", showsDay = false, onlyGratitude = false, moodStep = 0, welcomePage = 0
     static let levels: [Float] = []
 }

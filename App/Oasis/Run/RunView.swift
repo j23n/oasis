@@ -80,7 +80,8 @@ struct RunView: View {
     @ViewBuilder private var step: some View {
         switch model.step {
         case .breathe: BreatheStep(model: model)
-        case .scripture: ScriptureStep(reading: model.reading)
+        case .scripture:
+            if let plan = model.plan { PlanStep(reading: plan) } else { ScriptureStep(reading: model.reading) }
         case .silence: SilenceStep(model: model)
         case .gratitude: JournalPage(entry: $model.thanks, isFocused: $isWriting)
         case .journaling:

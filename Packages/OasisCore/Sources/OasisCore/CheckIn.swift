@@ -13,12 +13,14 @@ public struct CheckIn: Codable, Equatable, Sendable, Identifiable {
     private var minutes: [Practice: Int]
     public var reminds: Bool
     public var speaks: Bool
+    /// Scripture reads the plan, and not the verse for the day.
+    public var followsPlan: Bool
 
     public var id: TimeOfDay { time }
 
     public init(
         time: TimeOfDay, minute: Int, steps: [Practice], minutes: [Practice: Int] = [:],
-        reminds: Bool = true, speaks: Bool = false
+        reminds: Bool = true, speaks: Bool = false, followsPlan: Bool = false
     ) {
         self.time = time
         self.minute = min(max(minute, 0), Self.lastMinute)
@@ -26,6 +28,7 @@ public struct CheckIn: Codable, Equatable, Sendable, Identifiable {
         self.minutes = minutes
         self.reminds = reminds
         self.speaks = speaks
+        self.followsPlan = followsPlan
     }
 
     public static func starting(_ time: TimeOfDay) -> CheckIn {
@@ -97,6 +100,7 @@ public struct CheckIn: Codable, Equatable, Sendable, Identifiable {
                 Practice(rawValue: name).map { ($0, min(max(length, 1), 30)) }
             }),
             reminds: try values.decodeIfPresent(Bool.self, forKey: .reminds) ?? true,
-            speaks: try values.decodeIfPresent(Bool.self, forKey: .speaks) ?? false)
+            speaks: try values.decodeIfPresent(Bool.self, forKey: .speaks) ?? false,
+            followsPlan: try values.decodeIfPresent(Bool.self, forKey: .followsPlan) ?? false)
     }
 }

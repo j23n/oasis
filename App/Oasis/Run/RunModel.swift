@@ -15,6 +15,8 @@ final class RunModel: Identifiable {
     /// The day that it started on and counts for, even when the next one begins on the way.
     let day: Day
     let reading: Passage
+    /// What Scripture reads instead, when it follows the plan.
+    let plan: PlanStep.Reading?
     let guide: Content.Guide
     let learning: VerseRef
     var words: HiddenWords
@@ -54,7 +56,7 @@ final class RunModel: Identifiable {
     private static let silentBreaths = "silentBreaths"
 
     init(
-        session: Session, speaks: Bool, look: TimeOfDay, learning: VerseRef? = nil,
+        session: Session, speaks: Bool, look: TimeOfDay, learning: VerseRef? = nil, readsPlan: Bool = false,
         onlyFor: PrayerFor.ID? = nil, asksFirst: Bool = false, store: OasisStore, sound: SoundPlayer, recorder: VoiceRecorder,
         reminders: Reminders, settings: UserDefaults
     ) {
@@ -72,6 +74,10 @@ final class RunModel: Identifiable {
         now = store.now
         day = store.today
         reading = Content.reading(for: look, on: day, in: store.calendar)
+        plan = readsPlan
+            ? PlanStep.Reading(
+                library: store.library, minutes: session.length(of: .scripture) ?? Practice.scripture.defaultMinutes, on: day,
+                in: store.calendar) : nil
         guide = Content.guide(for: look)
         journal = OasisCore.Entry(id: pagesEntry, title: Content.prompt(store.library.prompt), text: "", date: store.now)
         thanks = OasisCore.Entry(
@@ -147,6 +153,8 @@ final class RunModel: Identifiable {
             let isPrompt = journal.title == Content.prompt(store.library.prompt)
             if isPrompt, !journal.isBlank { store.change { $0.prompt += 1 } }
         case .gratitude: keepWords()
+        case .scripture:
+            if let plan { store.change { $0.read(plan.now.passage, on: day) } }
         case .learn:
             let remembered = words.level == .recall, day = day, calendar = store.calendar
             store.change { $0.practiced(learning, remembered: remembered, on: day, in: calendar) }
@@ -408,6 +416,9 @@ final class RunModel: Identifiable {
         switch step {
         case .breathe: sound.say("Breathe in as the sun rises, and out as it sinks.")
         case .scripture:
+            if let now = plan?.now {
+                return sound.say("\(Bible.name(now.passage)). \(now.title). \(Bible.text(now.passage) ?? "")")
+            }
             sound.say("\(Bible.text(reading) ?? "") \(Bible.name(reading)).")
         case .silence: sound.say("Be still. There is nothing to say, and nothing to solve.")
         case .gratitude: sound.say("What are you thankful for?")

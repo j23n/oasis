@@ -70,9 +70,11 @@ struct RootView: View {
         case .mood(let place): MoodView(place: place)
         case .settings: SettingsView()
         case .health: HealthView()
-        case .books: BookPicker()
+        case .books: BookPicker(place: store.library.place) { app.open($0) }
         case .search: SearchView(query: Demo.query)
         case .bookmarks: BookmarksView()
+        case .plan: PlanView()
+        case .choosePlan: PlanView(page: .choose)
         case .prayer(let edit): PrayerSheet(edit: edit)
         case .person(let id): PersonView(id: id)
         }

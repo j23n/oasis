@@ -18,6 +18,7 @@ struct WatchRunView: View {
                 if !Task.isCancelled { done(true) }
             }
             .onChange(of: phase) { _, phase in if phase == .active { run.enterForeground() } }
+            .clock(isOnDark: run.isCalm)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Leave this pause", systemImage: "xmark") { done(false) }
@@ -42,16 +43,21 @@ struct WatchRunView: View {
 /// the wrist down only lines are left.
 struct CalmPage<Words: View, Controls: View>: View {
     @Environment(\.isLuminanceReduced) private var isDim
-    /// How high the sun's middle is over the water, in the mockup's units of 208 across.
+    /// How high the sun is: 1 is just under the words, and at 0 it is down.
     let sun: Double
-    /// A name that is in the sun, which is a little larger then.
+    /// The sun is only a shimmer behind long words.
+    var isFaint = false
+    /// A name that is in the sun, which always shows all of it then.
     var name = ""
     @ViewBuilder var words: Words
     @ViewBuilder var controls: Controls
+    /// Where the words end on the screen.
+    @State private var wordsEnd: CGFloat?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             words.foregroundStyle(isDim ? Color(0xC9BFB0) : .cream).padding(.horizontal, 5)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { wordsEnd = $0 }
             Spacer(minLength: 0)
             if !isDim { controls }
         }
@@ -62,7 +68,10 @@ struct CalmPage<Words: View, Controls: View>: View {
 
     private var sky: some View {
         GeometryReader { space in
-            let side = space.size.width / 208, base = space.size.height * 0.69, width = (name.isEmpty ? 84 : 95) * side
+            let side = space.size.width / 208, base = space.size.height * 0.69
+            let room = isFaint ? base : base - (wordsEnd ?? base / 2) - 6 * side
+            let radius = name.isEmpty ? 42 * side : max(20, min(47 * side, room / 1.8))
+            let top = name.isEmpty ? min(room, radius * 2 + 10 * side) : radius * 1.8
             ZStack(alignment: .topLeading) {
                 if isDim {
                     Color(0x0E130D)
@@ -76,9 +85,10 @@ struct CalmPage<Words: View, Controls: View>: View {
                         Circle().fill(Color.blush).shadow(color: .blush.opacity(0.35), radius: 17 * side)
                     }
                 }
-                .frame(width: width, height: width)
-                .overlay { if !name.isEmpty { SunName(name: name, radius: width / 2, size: 27) } }
-                .position(x: space.size.width / 2, y: base - sun * side)
+                .opacity(isFaint && !isDim ? 0.16 : 1)
+                .frame(width: radius * 2, height: radius * 2)
+                .overlay { if !name.isEmpty { SunName(name: name, radius: radius, size: 27 * radius / 47) } }
+                .position(x: space.size.width / 2, y: base + radius - sun * top)
                 .frame(width: space.size.width, height: base)
                 .clipped()
                 Rectangle().fill(Color.cream.opacity(isDim ? 0.4 : 0.55)).frame(height: 1).offset(y: base)
@@ -145,8 +155,8 @@ private struct BreatheView: View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: isStill || !run.isRunning || run.isOver)) { _ in
             let clock = run.session.clock
             let breath = Breath(at: min(clock.length, clock.elapsed(at: run.isRunning ? run.liveNow : run.now)))
-            CalmPage(sun: isStill ? 30 : -26 + 92 * breath.fullness) {
-                Title(title(breath, isStill: isStill), size: 28)
+            CalmPage(sun: isStill ? 0.7 : 0.15 + 0.85 * breath.fullness) {
+                WatchTitle(title(breath, isStill: isStill), size: 28)
             } controls: {
                 StepControls(run: run, next: next)
             }
@@ -170,15 +180,15 @@ private struct ClockView: View {
 
     var body: some View {
         let clock = run.session.clock
-        CalmPage(sun: 46 - 88 * clock.progress(at: run.now)) {
+        CalmPage(sun: 1 - clock.progress(at: run.now), isFaint: run.step == .guided && !run.waits) {
             if run.step == .guided, !run.waits {
-                Title(run.isOver ? "Rest a moment" : run.guide.lines[run.guideLine], size: 21)
+                WatchTitle(run.isOver ? "Rest a moment" : run.guide.lines[run.guideLine], size: 21)
                     .id(run.guideLine)
                     .transition(.opacity)
                     .animation(.easeInOut(duration: 0.8), value: run.guideLine)
             } else {
                 Text(isDim ? clock.gentleLabel(at: run.now) : clock.label(at: run.now))
-                    .font(.display(40)).monospacedDigit()
+                    .font(.display(40 * WatchTitle.scale)).monospacedDigit()
                     .accessibilityLabel(run.waits ? "Length" : "Time left")
                     .accessibilityValue(Wording.time(clock.left(at: run.now)))
                 if run.step == .guided { Text(run.guide.title).font(.plain(15)) }
@@ -202,7 +212,7 @@ private struct SpeakView: View {
     var body: some View {
         let recorder = run.recorder
         VStack(alignment: .leading, spacing: 6) {
-            Title(title, size: recorder.state == .recording ? 20 : 24).foregroundStyle(Color.forest).padding(.horizontal, 5)
+            WatchTitle(title, size: recorder.state == .recording ? 20 : 24).foregroundStyle(Color.forest).padding(.horizontal, 5)
             switch recorder.state {
             case .recording:
                 RecordingControls(recorder: recorder) {
@@ -237,21 +247,27 @@ struct RecordingControls: View {
     let recorder: Recorder
     let keep: () -> Void
 
+    @ViewBuilder private var sound: some View {
+        HStack(spacing: 1.8) {
+            ForEach(Array(recorder.levels.enumerated()), id: \.offset) { _, level in
+                Capsule().fill(Color.sage).frame(width: 3, height: 3 + 35 * level)
+            }
+        }
+        .frame(height: 38)
+        .animation(.linear(duration: 0.2), value: recorder.levels)
+        .accessibilityHidden(true)
+        Text(Recording(file: "", seconds: Int(recorder.seconds)).length)
+            .font(.plain(17, .semibold)).monospacedDigit().foregroundStyle(Color.ink).fixedSize()
+            .accessibilityLabel("Recorded")
+            .accessibilityValue(Wording.time(recorder.seconds))
+    }
+
     var body: some View {
         Spacer(minLength: 0)
-        VStack(spacing: 4) {
-            HStack(spacing: 3) {
-                ForEach(Array(recorder.levels.enumerated()), id: \.offset) { _, level in
-                    Capsule().fill(Color.sage).frame(width: 3, height: 3 + 35 * level)
-                }
-            }
-            .frame(height: 38)
-            .animation(.linear(duration: 0.2), value: recorder.levels)
-            .accessibilityHidden(true)
-            Text(Recording(file: "", seconds: Int(recorder.seconds)).length)
-                .font(.plain(17, .semibold)).monospacedDigit().foregroundStyle(Color.ink)
-                .accessibilityLabel("Recorded")
-                .accessibilityValue(Wording.time(recorder.seconds))
+        // Side by side on a small watch.
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 4) { sound }
+            HStack(spacing: 8) { sound }
         }
         .frame(maxWidth: .infinity)
         Spacer(minLength: 0)

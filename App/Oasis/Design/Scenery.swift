@@ -77,6 +77,7 @@ struct Landscape<Trees: View>: View {
     let radius: CGFloat
     /// How much of it is ground.
     var ground: CGFloat = 32
+    var showsWater = true
     @ViewBuilder var trees: Trees
 
     var body: some View {
@@ -94,8 +95,7 @@ struct Landscape<Trees: View>: View {
                     .offset(y: base - 14)
                 trees
                     .frame(width: space.size.width, height: base - 6)
-                water(width: space.size.width)
-                    .offset(y: base + ground * 0.28)
+                if showsWater { water(width: space.size.width).offset(y: base + ground * 0.28) }
             }
         }
         .accessibilityHidden(true)
@@ -168,7 +168,7 @@ struct CalmSun: View {
                             startRadius: 0, endRadius: radius * 1.6))
                         .frame(width: radius * 3.2, height: radius * 3.2)
                     Circle().fill(Color.blush).frame(width: radius * 2, height: radius * 2)
-                    SunName(name: name, radius: radius)
+                    if !name.isEmpty { SunName(name: name, radius: radius) }
                 }
                 .position(x: space.size.width / 2, y: base - height * scale)
                 .frame(width: space.size.width, height: base)

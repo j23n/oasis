@@ -31,6 +31,14 @@ final class WatchPrayers {
         }
     }
 
+    var isCalm: Bool {
+        guard newName == nil else { return false }
+        return switch round.page {
+        case .name, .anyoneElse: true
+        case .change, .thanks: false
+        }
+    }
+
     var isLastName: Bool { round.place == round.names.count - 1 }
 
     func begin() {
