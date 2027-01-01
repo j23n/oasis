@@ -225,7 +225,7 @@ final class OasisUITests: XCTestCase {
         // the card has at least 4.9.
         "midday": [
             "Verse for today",
-            "I have told you these things so that in Me you may have peace. In the world you will have tribulation. But take courage; I have overcome the world!”",
+            "I have told you these things so that in Me you may have peace. In the world you will have tribulation. But take courage; I have overcome the world!",
         ],
         "night": [
             "Verse for today",

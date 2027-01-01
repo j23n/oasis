@@ -34,6 +34,18 @@ import Testing
         #expect(Bible.name(VerseRef("1CO", 13, 4)) == "1 Corinthians 13:4")
     }
 
+    @Test func hidesQuotationMarksWithoutAPartner() {
+        #expect(Bible.text(Passage("JHN", 16, 33))?.hasSuffix("I have overcome the world!") == true)
+        #expect(Bible.text(Passage("NUM", 6, 24)) == "May the LORD bless you and keep you;")
+        #expect(Bible.text(Passage("MAT", 5, 48)) == "Be perfect, therefore, as your heavenly Father is perfect.")
+        // Pairs and apostrophes stay.
+        #expect(Bible.text(Passage("JHN", 6, 20)) == "But Jesus spoke up: “It is I; do not be afraid.”")
+        #expect(Bible.text(Passage("PSA", 24, 1))?.hasPrefix("The earth is the LORD’s, and") == true)
+        #expect(Bible.pairedQuotes("the sons’ share, he said, ‘Go.’”") == "the sons’ share, he said, ‘Go.’")
+        // The Bible's own pages keep every mark.
+        #expect(Bible.chapter("JHN", 16)?.text(of: 33)?.hasSuffix("world!”") == true)
+    }
+
     @Test func aHeadingCanInterruptAVerse() throws {
         let chapter = try #require(Bible.chapter("SNG", 1))
         #expect(chapter.verses.contains { $0.continues })
