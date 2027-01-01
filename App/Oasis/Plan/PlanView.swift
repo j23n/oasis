@@ -203,7 +203,7 @@ struct ChoosePlanView: View {
     }
 
     private struct Row: ViewModifier {
-        func body(content: Content) -> some View {
+        func body(content: Self.Content) -> some View {
             content.padding(.horizontal, 18).padding(.vertical, 10).frame(minHeight: 66).contentShape(.rect)
         }
     }

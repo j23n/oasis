@@ -78,7 +78,7 @@ struct PlanStep: View {
     }
 
     private struct Tinted: ViewModifier {
-        func body(content: Content) -> some View {
+        func body(content: Self.Content) -> some View {
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 18)
