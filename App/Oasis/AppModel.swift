@@ -75,15 +75,20 @@ final class AppModel {
     @ObservationIgnored let health: HealthLog
     @ObservationIgnored let reader = BibleReader()
     @ObservationIgnored let settings: UserDefaults
+    /// None for made-up data.
+    @ObservationIgnored let watch: WatchLink?
     @ObservationIgnored private let sound: SoundPlayer
     @ObservationIgnored private var lastQuiet: DateInterval?
 
-    init(store: OasisStore, reminders: Reminders, health: HealthLog, settings: UserDefaults, sound: SoundPlayer) {
+    init(
+        store: OasisStore, reminders: Reminders, health: HealthLog, settings: UserDefaults, sound: SoundPlayer, watch: WatchLink? = nil
+    ) {
         self.store = store
         self.reminders = reminders
         self.health = health
         self.settings = settings
         self.sound = sound
+        self.watch = watch
         time = store.current
         health.startOfToday = { store.startOfToday }
         isWelcoming = store.problem == nil && store.library.visits.isEmpty && !settings.bool(forKey: Self.welcomed)
@@ -106,9 +111,11 @@ final class AppModel {
         // The interface tests keep theirs apart.
         if let name = settings.string(forKey: "library") { folder.append(path: name) }
         #endif
+        let store = OasisStore(file: LibraryFile(folder: folder)), health = HealthLog(settings: settings)
+        let watch = WatchLink(store: store, health: health, settings: settings, folder: folder)
+        watch.start()
         return AppModel(
-            store: OasisStore(file: LibraryFile(folder: folder)), reminders: Reminders(),
-            health: HealthLog(settings: settings), settings: settings, sound: SoundPlayer())
+            store: store, reminders: Reminders(), health: health, settings: settings, sound: SoundPlayer(), watch: watch)
     }
 
     // MARK: Pauses
@@ -225,6 +232,7 @@ final class AppModel {
 
     func enterForeground() async {
         if store.problem == .closed { store.load() }
+        watch?.merge()
         if run == nil, finished == nil, sheet == nil { time = store.current }
         health.refresh()
         await reminders.refresh()

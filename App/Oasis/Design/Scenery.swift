@@ -77,6 +77,7 @@ struct Landscape<Trees: View>: View {
     let radius: CGFloat
     /// How much of it is ground.
     var ground: CGFloat = 32
+    var showsWater = true
     @ViewBuilder var trees: Trees
 
     var body: some View {
@@ -94,8 +95,7 @@ struct Landscape<Trees: View>: View {
                     .offset(y: base - 14)
                 trees
                     .frame(width: space.size.width, height: base - 6)
-                water(width: space.size.width)
-                    .offset(y: base + ground * 0.28)
+                if showsWater { water(width: space.size.width).offset(y: base + ground * 0.28) }
             }
         }
         .accessibilityHidden(true)

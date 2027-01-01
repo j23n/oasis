@@ -1,6 +1,8 @@
 // Settings of the whole project. The rest is in project.yml.
 
-PRODUCT_BUNDLE_IDENTIFIER = com.j23n.oasis
+// The watch app and its widgets add to this one, so a test build changes all of them together.
+OASIS_BUNDLE_ID = com.j23n.oasis
+PRODUCT_BUNDLE_IDENTIFIER = $(OASIS_BUNDLE_ID)
 
 // The team from `make signing TEAM=…`, as in the other j23n apps. Git ignores it.
 #include? "../../Signing.xcconfig"

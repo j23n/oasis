@@ -301,6 +301,9 @@ private struct EntriesView: View {
             .frame(minHeight: 28)
             Text(entry.name).font(.display(23)).foregroundStyle(Color.forest)
             if !entry.text.isEmpty { Text(entry.text).font(.plain(16)).lineSpacing(3).lineLimit(2) }
+            if let recording = entry.recording {
+                Label("Voice recording, \(recording.length)", systemImage: "waveform").font(.plain(14)).foregroundStyle(Color.sageDeep)
+            }
             if let fact = entry.fact {
                 Label(fact.title, systemImage: fact.kind.icon).font(.plain(14)).foregroundStyle(Color.sageDeep)
             }

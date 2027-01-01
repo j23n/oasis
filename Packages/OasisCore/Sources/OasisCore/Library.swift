@@ -7,31 +7,72 @@ public enum BookmarkColor: String, Codable, CaseIterable, Sendable, Identifiable
     public var title: String { rawValue.capitalized }
 }
 
+/// What someone said, as a sound file in `RecordingFolder`.
+public struct Recording: Codable, Equatable, Sendable {
+    public let file: String
+    public let seconds: Int
+
+    public init(file: String, seconds: Int) {
+        self.file = file
+        self.seconds = seconds
+    }
+
+    /// "1:05"
+    public var length: String { "\(seconds / 60):" + (seconds % 60 < 10 ? "0" : "") + "\(seconds % 60)" }
+}
+
 public struct Entry: Codable, Equatable, Sendable, Identifiable {
+    /// The raw values are stored, so they never change.
+    public enum Kind: String, Codable, Sendable { case journal, gratitude }
+
+    /// The title of what Gratitude keeps.
+    public static let thanks = "Thankful for"
+
     public let id: UUID
+    public var kind: Kind
     public var title: String
     public var text: String
     public let date: Date
+    public var recording: Recording?
     public var verse: VerseRef?
     public var mood: Mood?
     /// What it is about, from Apple Health.
     public var fact: DayFact?
 
     public init(
-        id: UUID = UUID(), title: String, text: String, date: Date, verse: VerseRef? = nil, mood: Mood? = nil,
-        fact: DayFact? = nil
+        id: UUID = UUID(), kind: Kind = .journal, title: String, text: String, date: Date, recording: Recording? = nil,
+        verse: VerseRef? = nil, mood: Mood? = nil, fact: DayFact? = nil
     ) {
         self.id = id
+        self.kind = kind
         self.title = title
         self.text = text
         self.date = date
+        self.recording = recording
         self.verse = verse
         self.mood = mood
         self.fact = fact
     }
 
-    /// A mood is worth keeping without words.
-    public var isBlank: Bool { mood == nil && text.allSatisfy(\.isWhitespace) }
+    /// Earlier versions knew gratitude only by its title.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let title = try values.decode(String.self, forKey: .title)
+        let kind = try values.decodeIfPresent(String.self, forKey: .kind)
+        self.init(
+            id: try values.decode(UUID.self, forKey: .id),
+            kind: kind.map { Kind(rawValue: $0) ?? .journal } ?? (title == Self.thanks ? .gratitude : .journal),
+            title: title,
+            text: try values.decode(String.self, forKey: .text),
+            date: try values.decode(Date.self, forKey: .date),
+            recording: try values.decodeIfPresent(Recording.self, forKey: .recording),
+            verse: try values.decodeIfPresent(VerseRef.self, forKey: .verse),
+            mood: try values.decodeIfPresent(Mood.self, forKey: .mood),
+            fact: try values.decodeIfPresent(DayFact.self, forKey: .fact))
+    }
+
+    /// A mood or a recording is worth keeping without words.
+    public var isBlank: Bool { mood == nil && recording == nil && text.allSatisfy(\.isWhitespace) }
 
     /// The title, or the start of the text when it has none.
     public var name: String {
@@ -148,6 +189,14 @@ public struct Library: Codable, Equatable, Sendable {
         return (next(after: minute, on: day) ?? ordered.last ?? .starting(.night)).time
     }
 
+    /// Makes the watch's library like the iPhone's. What the iPhone doesn't have yet stays.
+    public mutating func follow(_ snapshot: WatchSnapshot, waiting: [Handover]) {
+        for checkIn in snapshot.checkIns { update(checkIn) }
+        visits = Set(snapshot.visits.flatMap { time, days in days.map { Visit(day: $0, time: time) } })
+        visits.formUnion(waiting.compactMap(\.visit))
+        if waiting.allSatisfy({ $0.entry == nil }) { prompt = snapshot.prompt }
+    }
+
     // MARK: Journal
 
     /// Adds or changes an entry. A blank new one is dropped.
@@ -167,11 +216,15 @@ public struct Library: Codable, Equatable, Sendable {
         self.draft = nil
         guard !draft.isBlank else { return false }
         save(Entry(
-            id: draft.id, title: draft.title, text: draft.text, date: now, verse: draft.verse, mood: draft.mood, fact: draft.fact))
+            id: draft.id, kind: draft.kind, title: draft.title, text: draft.text, date: now, recording: draft.recording,
+            verse: draft.verse, mood: draft.mood, fact: draft.fact))
         return true
     }
 
     public mutating func delete(_ entry: Entry) { entries.removeAll { $0.id == entry.id } }
+
+    /// The sound files that the journal still needs.
+    public var recordings: Set<String> { Set((entries + [draft].compactMap(\.self)).compactMap(\.recording?.file)) }
 
     public mutating func pray(for name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -357,7 +410,9 @@ public struct Library: Codable, Equatable, Sendable {
         var parts = ["# Oasis journal"]
         for entry in entries {
             let about = [date(entry.date), entry.mood?.title, entry.fact?.title].compactMap(\.self)
-            var part = "## \(entry.name)\n\n\(about.joined(separator: " · "))\n\n\(entry.text)"
+            var part = "## \(entry.name)\n\n\(about.joined(separator: " · "))"
+            if let recording = entry.recording { part += "\n\n(A voice recording, \(recording.length))" }
+            if !entry.text.isEmpty || entry.recording == nil { part += "\n\n\(entry.text)" }
             if let verse = entry.verse, let text = Bible.text(Passage(verse)) { part += "\n\n> \(text)\n> \(Bible.name(verse))" }
             parts.append(part)
         }

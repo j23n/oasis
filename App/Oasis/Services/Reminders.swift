@@ -56,7 +56,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// Rings the bell for a silence that ends while the app is in the background.
+    #if os(iOS)
+    /// Rings the bell for a silence that ends while the app is in the background. The watch has no such
+    /// sounds, and stays awake instead.
     func ringBell(at end: Date, now: Date) {
         guard let center, permission == .allowed, end > now else { return }
         let content = UNMutableNotificationContent()
@@ -72,6 +74,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         center?.removePendingNotificationRequests(withIdentifiers: [Self.endOfSilence])
         center?.removeDeliveredNotifications(withIdentifiers: [Self.endOfSilence])
     }
+    #endif
 
     // iOS calls both of these on the main thread.
     nonisolated func userNotificationCenter(

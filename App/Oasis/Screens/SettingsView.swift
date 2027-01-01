@@ -73,8 +73,12 @@ struct SettingsView: View {
             .card()
             section("Take your words with you", "Your journal as text for any app, or everything as a file.") {
                 Flow(spacing: 26) {
-                    share("Journal", Export(name: "Oasis journal.md", type: .plainText, data: journal))
-                    share("Everything", Export(name: "Oasis.json", type: .json, data: everything))
+                    share("Journal", name: "Oasis journal.md", Export(name: "Oasis journal.md", type: .plainText, data: journal))
+                    if let recordings = store.recordings, !store.library.recordings.isEmpty {
+                        share("Everything", name: "Oasis.zip", Archive(library: everything, recordings: recordings.url))
+                    } else {
+                        share("Everything", name: "Oasis.json", Export(name: "Oasis.json", type: .json, data: everything))
+                    }
                 }
             }
             section("About", """
@@ -177,8 +181,8 @@ struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func share(_ title: String, _ export: Export) -> some View {
-        ShareLink(item: export, preview: SharePreview(export.name)) {
+    private func share(_ title: String, name: String, _ export: some Transferable) -> some View {
+        ShareLink(item: export, preview: SharePreview(name)) {
             Text(title).font(.plain(15, .semibold)).foregroundStyle(Color.sageDeep).frame(minHeight: Theme.touch).contentShape(.rect)
         }
         .buttonStyle(Pressed())
@@ -200,6 +204,34 @@ nonisolated struct Export: Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .data) { $0.data }.suggestedFileName { $0.name }
+    }
+}
+
+/// The library and the sounds of the journal in one zip file, which is made when another app asks for it.
+nonisolated struct Archive: Transferable {
+    let library: Data
+    let recordings: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .zip) { SentTransferredFile(try $0.zip()) }
+    }
+
+    private func zip() throws -> URL {
+        let files = FileManager.default, base = files.temporaryDirectory.appending(path: "Export")
+        // What an earlier export left.
+        try? files.removeItem(at: base)
+        let folder = base.appending(path: "Oasis"), result = base.appending(path: "Oasis.zip")
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: folder) }
+        try library.write(to: folder.appending(path: "library.json"), options: .completeFileProtection)
+        try files.copyItem(at: recordings, to: folder.appending(path: recordings.lastPathComponent))
+        var failure: NSError?, problem: (any Error)?
+        // The system zips a folder that is read for uploading.
+        NSFileCoordinator().coordinate(readingItemAt: folder, options: .forUploading, error: &failure) { zipped in
+            do { try files.moveItem(at: zipped, to: result) } catch { problem = error }
+        }
+        if let error = failure ?? problem { throw error }
+        return result
     }
 }
 

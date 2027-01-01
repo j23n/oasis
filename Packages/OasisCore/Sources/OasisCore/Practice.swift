@@ -36,6 +36,8 @@ public enum Practice: String, Codable, CodingKeyRepresentable, CaseIterable, Sen
     public var showsTimeLeft: Bool { finishesAutomatically }
     /// Keeps the screen on while the clock runs.
     public var keepsAwake: Bool { finishesAutomatically }
+    /// Needs no long text, so the watch has it too.
+    public var isOnWatch: Bool { self != .scripture && self != .learn }
     /// Done with closed eyes, on a dark screen.
     public var isCalm: Bool { hasClock || self == .breathe }
 }
